@@ -31,6 +31,14 @@ class QuranPrefs(context: Context) {
         get() = prefs.getString(KEY_QARI_ID, "alafasy") ?: "alafasy"
         set(value) = prefs.edit().putString(KEY_QARI_ID, value).apply()
 
+    var audioSpeed: Float
+        get() = prefs.getFloat(KEY_AUDIO_SPEED, 1.0f).let { if (it < 0.9f) 0.75f else 1.0f }
+        set(value) = prefs.edit().putFloat(KEY_AUDIO_SPEED, if (value < 0.9f) 0.75f else 1.0f).apply()
+
+    var audioRepeatMode: String
+        get() = prefs.getString(KEY_AUDIO_REPEAT, "off") ?: "off"
+        set(value) = prefs.edit().putString(KEY_AUDIO_REPEAT, value).apply()
+
     private fun profilePrefix(): String = if (isKidsMode) "kids_" else "adult_"
 
     fun getLastReadSurah(): Int {
@@ -176,6 +184,8 @@ class QuranPrefs(context: Context) {
         private const val KEY_SHOW_RUMI = "show_rumi"
         private const val KEY_ARABIC_FONT_SP = "arabic_font_sp"
         private const val KEY_QARI_ID = "selected_qari_id"
+        private const val KEY_AUDIO_SPEED = "audio_speed"
+        private const val KEY_AUDIO_REPEAT = "audio_repeat_mode"
         private const val KEY_LAST_SURAH = "last_surah"
         private const val KEY_LAST_AYAH = "last_ayah"
         private const val KEY_TOTAL_READ_AYAHS = "total_read_ayahs"

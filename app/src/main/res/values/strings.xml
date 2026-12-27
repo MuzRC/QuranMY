@@ -8,7 +8,7 @@
     <string name="mode_kids">Kanak-Kanak</string>
     <string name="kids_banner_text">Mod Kanak-Kanak Aktif — Surah Al-Fatihah &amp; Juz Amma diutamakan</string>
 
-    <!-- Kad Terakhir Dibaca & Streak (Fasa 3) -->
+    <!-- Kad Terakhir Dibaca & Streak -->
     <string name="last_read_label">Terakhir Dibaca:</string>
     <string name="btn_continue_reading">Sambung Baca</string>
     <string name="progress_overall_format">%1$d / 6,236 ayat • %2$.1f%% • %3$d/114 surah</string>
@@ -51,7 +51,7 @@
     <string name="juzuk_start_format">Bermula di %1$s</string>
     <string name="badge_reference_footer">Teks Rujukan Rasm Uthmani • Terjemahan Basmeih</string>
 
-    <!-- Skrin Bacaan & Kemajuan Ayat (Fasa 2 & 3) -->
+    <!-- Skrin Bacaan & Kemajuan Ayat -->
     <string name="reader_bismillah">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</string>
     <string name="reader_rumi_on">Rumi: ON</string>
     <string name="reader_rumi_off">Rumi: OFF</string>
@@ -64,9 +64,11 @@
     <string name="reader_next_surah">Seterusnya</string>
     <string name="reader_juzuk_badge">Juzuk %1$d</string>
     <string name="reader_read_tag">Dibaca</string>
+    <string name="reader_playing_tag">Sedang Main</string>
     <string name="reader_surah_progress_format">Dibaca: %1$d / %2$d ayat (%3$d%%)</string>
     <string name="reader_surah_progress_done">✓ Surah ini selesai dibaca (%1$d / %2$d ayat)</string>
     <string name="reader_btn_progress_menu">Tanda / Reset</string>
+    <string name="reader_btn_audio_menu">Audio</string>
     <string name="reader_last_read_saved">Disimpan sebagai Terakhir Dibaca (%1$s : %2$d).</string>
     <string name="reader_bookmark_added">Penanda ayat %1$s : %2$d disimpan.</string>
     <string name="reader_bookmark_removed">Penanda ayat %1$s : %2$d dibuang.</string>
@@ -74,7 +76,39 @@
     <string name="reader_offline_badge">Data Luar Talian (Offline)</string>
     <string name="reader_cached_badge">Cache Tempatan</string>
 
-    <!-- Dialog Auto-Tanda & Reset Surah (Fasa 3) -->
+    <!-- Pemain Audio & Offline Ikut Ayat (Fasa 4) -->
+    <string name="audio_status_loading">Memuatkan Ayat %1$d • %2$s...</string>
+    <string name="audio_status_playing">Ayat %1$d • %2$s (%3$s)</string>
+    <string name="audio_status_paused">Dijeda • Ayat %1$d (%2$s)</string>
+    <string name="audio_source_offline">Offline</string>
+    <string name="audio_source_online">Strim</string>
+    <string name="audio_repeat_1x">Ulang: 1x</string>
+    <string name="audio_repeat_3x">Ulang: 3x</string>
+    <string name="audio_repeat_inf">Ulang: ∞</string>
+    <string name="audio_speed_slow">0.75x</string>
+    <string name="audio_speed_normal">1.0x</string>
+    <string name="audio_repeat_counter">Pusingan %1$d/3</string>
+    <string name="audio_play_error">Gagal memainkan audio Ayat %1$d. Semak sambungan internet atau muat turun ayat untuk mod offline.</string>
+    <string name="audio_dl_ayah_start">Memuat turun audio Ayat %1$d (%2$s)...</string>
+    <string name="audio_dl_ayah_done">Audio Ayat %1$d disimpan untuk mod offline.</string>
+    <string name="audio_dl_ayah_fail">Gagal memuat turun audio Ayat %1$d. Semak internet anda.</string>
+    <string name="audio_dl_ayah_delete_title">Audio Ayat %1$d Tersimpan</string>
+    <string name="audio_dl_ayah_delete_msg">Fail audio luar talian bagi Ayat %1$d (%2$s) sudah tersimpan dalam peranti.\n\nMahu padam fail audio ayat ini?</string>
+    <string name="audio_dl_ayah_delete_yes">Padam Fail</string>
+    <string name="audio_dl_ayah_deleted">Audio luar talian Ayat %1$d telah dipadam.</string>
+    <string name="audio_surah_menu_title">Audio Surah %1$s (%2$s)</string>
+    <string name="audio_surah_menu_play">Main Dari Ayat 1</string>
+    <string name="audio_surah_menu_download">Muat Turun Semua Ayat Surah (%1$d/%2$d tersimpan)</string>
+    <string name="audio_surah_menu_cancel_dl">Batal Muat Turun Sedang Berjalan</string>
+    <string name="audio_surah_menu_change_qari">Tukar Qari (%1$s)</string>
+    <string name="audio_surah_menu_delete">Padam Audio Offline Surah Ini</string>
+    <string name="audio_surah_dl_progress">Muat turun audio: %1$d / %2$d ayat...</string>
+    <string name="audio_surah_dl_done">Selesai! %1$d / %2$d ayat Surah %3$s kini sedia dimainkan secara offline.</string>
+    <string name="audio_surah_dl_cancelled">Muat turun audio surah dibatalkan.</string>
+    <string name="audio_surah_deleted">Semua audio offline bagi Surah %1$s telah dipadam.</string>
+    <string name="dialog_choose_qari_title">Pilih Qari (EveryAyah)</string>
+
+    <!-- Dialog Auto-Tanda & Reset Surah -->
     <string name="dialog_automark_title">Tanda Ayat Sudah Dibaca?</string>
     <string name="dialog_automark_msg">Surah %1$s Ayat %2$d disimpan sebagai Terakhir Dibaca.\n\nMahu tandakan ayat 1 hingga %2$d sebagai sudah dibaca sekali?</string>
     <string name="dialog_automark_yes">Ya, Tanda 1–%1$d</string>
@@ -89,12 +123,28 @@
     <string name="msg_surah_completed">Alhamdulillah! Surah %1$s selesai dibaca 100%%.</string>
     <string name="msg_surah_reset_done">Kemajuan bacaan Surah %1$s telah direset.</string>
 
-    <!-- Audio Hub -->
+    <!-- Audio Hub (Fasa 4) -->
     <string name="audio_hub_title">Audio Bacaan Qari</string>
-    <string name="audio_hub_desc">Pilih Qari pilihan anda. Enjin penstriman &amp; muat turun audio luar talian ikut ayat (EveryAyah CDN) akan diaktifkan sepenuhnya pada Fasa 4.</string>
+    <string name="audio_hub_desc">Pilih Qari EveryAyah CDN. Ketuk ikon main pada mana-mana surah atau ayat untuk dengar secara strim atau simpan luar talian ikut ayat.</string>
     <string name="audio_active_label">Qari Aktif</string>
+    <string name="audio_hub_section_controls">Kawalan Lalai Pemain Audio</string>
+    <string name="audio_hub_speed_label">Kelajuan Bacaan</string>
+    <string name="audio_hub_speed_slow_btn">0.75x (Perlahan)</string>
+    <string name="audio_hub_speed_normal_btn">1.0x (Normal)</string>
+    <string name="audio_hub_repeat_label">Mod Ulang Ayat</string>
+    <string name="audio_hub_repeat_1x_btn">1x Sambung</string>
+    <string name="audio_hub_repeat_3x_btn">Ulang 3x</string>
+    <string name="audio_hub_repeat_inf_btn">Ulang ∞</string>
+    <string name="audio_hub_section_storage">Storan Audio Luar Talian (Ikut Ayat)</string>
+    <string name="audio_hub_storage_summary">%1$d fail ayat tersimpan • %2$s</string>
+    <string name="audio_hub_qari_stat">%1$d ayat offline (%2$s)</string>
+    <string name="audio_hub_btn_clear_all">Padam Semua Cache Audio</string>
+    <string name="dialog_clear_audio_title">Padam Semua Audio Offline?</string>
+    <string name="dialog_clear_audio_msg">Semua %1$d fail audio ayat luar talian (%2$s) akan dipadam daripada storan peranti untuk menjimatkan ruang. Anda masih boleh menstrim atau muat turun semula bila-bila masa.</string>
+    <string name="dialog_clear_audio_confirm">Ya, Padam Semua</string>
+    <string name="msg_audio_cache_cleared">Semua cache audio luar talian telah dibersihkan.</string>
 
-    <!-- Koleksi (Fasa 3) -->
+    <!-- Koleksi -->
     <string name="collection_title">Koleksi &amp; Kemajuan Bacaan</string>
     <string name="collection_profile_format">Profil Aktif: Mod %1$s</string>
     <string name="collection_pinned_count">%1$d Surah Disemat • %2$d Penanda Ayat</string>
@@ -131,7 +181,6 @@
     <string name="settings_disclaimer">QuranMY menggunakan rujukan teks Al-Quran Rasm Uthmani dan terjemahan Bahasa Melayu (Abdullah Muhammad Basmeih) daripada sumber data terbuka bagi tujuan bacaan dan pembelajaran peribadi. Aplikasi ini dibina secara persendirian oleh Musa Bin Sarudin (MuzRC) dan tidak membawa cop pengesahan rasmi KDN atau JAKIM.</string>
 
     <!-- Mesej -->
-    <string name="msg_audio_phase4">Pemain audio Qari (%1$s) untuk %2$s akan diaktifkan pada Fasa 4.</string>
     <string name="msg_updater_phase6">Sistem In-App Updater (muat turun skrin padam + auto-pasang) akan diaktifkan pada Fasa 6.</string>
     <string name="msg_pinned_added">%1$s disimpan ke Penanda.</string>
     <string name="msg_pinned_removed">%1$s dibuang daripada Penanda.</string>

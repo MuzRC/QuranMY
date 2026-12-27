@@ -16,6 +16,8 @@ import com.muzrc.quranmy.model.AyahItem
 
 class AyahAdapter(
     private val arabicTypeface: Typeface,
+    private val onPlayClick: (AyahItem) -> Unit,
+    private val onDownloadClick: (AyahItem) -> Unit,
     private val onReadToggleClick: (AyahItem) -> Unit,
     private val onBookmarkClick: (AyahItem) -> Unit,
     private val onSetLastReadClick: (AyahItem) -> Unit,
@@ -25,8 +27,12 @@ class AyahAdapter(
 
     private var items: List<AyahItem> = emptyList()
     private var readAyahNumbers: Set<Int> = emptySet()
+    private var downloadedAyahNumbers: Set<Int> = emptySet()
+    private var downloadingAyahNumbers: Set<Int> = emptySet()
     private var bookmarkedKeys: Set<String> = emptySet()
     private var lastReadKey: String = ""
+    private var playingAyahNumber: Int = 0
+    private var isPlayingOrLoading: Boolean = false
     private var isDarkTheme: Boolean = true
     private var isKidsMode: Boolean = false
     private var showRumi: Boolean = false
@@ -35,8 +41,12 @@ class AyahAdapter(
     fun submitData(
         newItems: List<AyahItem>,
         readAyahs: Set<Int>,
+        downloadedAyahs: Set<Int>,
+        downloadingAyahs: Set<Int>,
         bookmarks: Set<String>,
         currentLastReadKey: String,
+        activePlayingAyah: Int,
+        activeIsPlaying: Boolean,
         darkTheme: Boolean,
         kidsMode: Boolean,
         rumiVisible: Boolean,
@@ -44,8 +54,12 @@ class AyahAdapter(
     ) {
         items = newItems
         readAyahNumbers = readAyahs
+        downloadedAyahNumbers = downloadedAyahs
+        downloadingAyahNumbers = downloadingAyahs
         bookmarkedKeys = bookmarks
         lastReadKey = currentLastReadKey
+        playingAyahNumber = activePlayingAyah
+        isPlayingOrLoading = activeIsPlaying
         isDarkTheme = darkTheme
         isKidsMode = kidsMode
         showRumi = rumiVisible
@@ -55,16 +69,24 @@ class AyahAdapter(
 
     fun updateDisplaySettings(
         readAyahs: Set<Int>,
+        downloadedAyahs: Set<Int>,
+        downloadingAyahs: Set<Int>,
         bookmarks: Set<String>,
         currentLastReadKey: String,
+        activePlayingAyah: Int,
+        activeIsPlaying: Boolean,
         darkTheme: Boolean,
         kidsMode: Boolean,
         rumiVisible: Boolean,
         fontSp: Int
     ) {
         readAyahNumbers = readAyahs
+        downloadedAyahNumbers = downloadedAyahs
+        downloadingAyahNumbers = downloadingAyahs
         bookmarkedKeys = bookmarks
         lastReadKey = currentLastReadKey
+        playingAyahNumber = activePlayingAyah
+        isPlayingOrLoading = activeIsPlaying
         isDarkTheme = darkTheme
         isKidsMode = kidsMode
         showRumi = rumiVisible
@@ -89,6 +111,8 @@ class AyahAdapter(
         private val tvBadge: TextView = itemView.findViewById(R.id.tvAyahBadge)
         private val tvJuzuk: TextView = itemView.findViewById(R.id.tvAyahJuzuk)
         private val tvReadTag: TextView = itemView.findViewById(R.id.tvAyahReadTag)
+        private val btnPlay: ImageView = itemView.findViewById(R.id.btnAyahPlay)
+        private val btnDownload: ImageView = itemView.findViewById(R.id.btnAyahDownload)
         private val btnReadCheck: ImageView = itemView.findViewById(R.id.btnAyahReadCheck)
         private val btnLastRead: ImageView = itemView.findViewById(R.id.btnAyahLastRead)
         private val btnBookmark: ImageView = itemView.findViewById(R.id.btnAyahBookmark)
@@ -101,11 +125,17 @@ class AyahAdapter(
             val ctx = itemView.context
             val key = "${ayah.surahNumber}:${ayah.ayahNumber}"
             val isRead = readAyahNumbers.contains(ayah.ayahNumber)
+            val isDownloaded = downloadedAyahNumbers.contains(ayah.ayahNumber)
+            val isDownloading = downloadingAyahNumbers.contains(ayah.ayahNumber)
             val isBookmarked = bookmarkedKeys.contains(key)
             val isLastRead = key == lastReadKey
+            val isThisAyahFocused = playingAyahNumber == ayah.ayahNumber
+            val isThisAyahPlaying = isThisAyahFocused && isPlayingOrLoading
 
             cardRoot.setBackgroundResource(
                 when {
+                    isThisAyahFocused && isDarkTheme -> R.drawable.bg_card_playing_dark
+                    isThisAyahFocused && !isDarkTheme -> R.drawable.bg_card_playing_light
                     isRead && isDarkTheme -> R.drawable.bg_card_read_dark
                     isRead && !isDarkTheme -> R.drawable.bg_card_read_light
                     isDarkTheme -> R.drawable.bg_card_dark
@@ -134,13 +164,63 @@ class AyahAdapter(
             val greenColor = ContextCompat.getColor(ctx, R.color.success_green)
 
             tvBadge.text = key
-            tvBadge.setTextColor(if (isRead) greenColor else accentGold)
+            tvBadge.setTextColor(
+                when {
+                    isThisAyahFocused -> accentTeal
+                    isRead -> greenColor
+                    else -> accentGold
+                }
+            )
 
             tvJuzuk.text = ctx.getString(R.string.reader_juzuk_badge, ayah.juzukNumber)
             tvJuzuk.setTextColor(mutedColor)
 
-            tvReadTag.visibility = if (isRead) View.VISIBLE else View.GONE
-            tvReadTag.setTextColor(greenColor)
+            when {
+                isThisAyahPlaying -> {
+                    tvReadTag.visibility = View.VISIBLE
+                    tvReadTag.setText(R.string.reader_playing_tag)
+                    tvReadTag.setTextColor(accentTeal)
+                }
+                isRead -> {
+                    tvReadTag.visibility = View.VISIBLE
+                    tvReadTag.setText(R.string.reader_read_tag)
+                    tvReadTag.setTextColor(greenColor)
+                }
+                else -> {
+                    tvReadTag.visibility = View.GONE
+                }
+            }
+
+            // Butang Main / Jeda Audio
+            if (isThisAyahPlaying) {
+                btnPlay.setImageResource(R.drawable.ic_pause_circle)
+                ImageViewCompat.setImageTintList(btnPlay, ColorStateList.valueOf(accentTeal))
+            } else {
+                btnPlay.setImageResource(R.drawable.ic_play_circle)
+                ImageViewCompat.setImageTintList(
+                    btnPlay,
+                    ColorStateList.valueOf(if (isThisAyahFocused) accentGold else accentTeal)
+                )
+            }
+
+            // Butang Muat Turun Offline Ikut Ayat
+            when {
+                isDownloaded -> {
+                    btnDownload.setImageResource(R.drawable.ic_download_done)
+                    ImageViewCompat.setImageTintList(btnDownload, ColorStateList.valueOf(greenColor))
+                    btnDownload.alpha = 1.0f
+                }
+                isDownloading -> {
+                    btnDownload.setImageResource(R.drawable.ic_download)
+                    ImageViewCompat.setImageTintList(btnDownload, ColorStateList.valueOf(accentGold))
+                    btnDownload.alpha = 0.55f
+                }
+                else -> {
+                    btnDownload.setImageResource(R.drawable.ic_download)
+                    ImageViewCompat.setImageTintList(btnDownload, ColorStateList.valueOf(mutedColor))
+                    btnDownload.alpha = 1.0f
+                }
+            }
 
             if (isRead) {
                 btnReadCheck.setImageResource(R.drawable.ic_check_circle)
@@ -184,6 +264,8 @@ class AyahAdapter(
 
             ImageViewCompat.setImageTintList(btnCopy, ColorStateList.valueOf(mutedColor))
 
+            btnPlay.setOnClickListener { onPlayClick(ayah) }
+            btnDownload.setOnClickListener { onDownloadClick(ayah) }
             btnReadCheck.setOnClickListener { onReadToggleClick(ayah) }
             btnBookmark.setOnClickListener { onBookmarkClick(ayah) }
             btnLastRead.setOnClickListener { onSetLastReadClick(ayah) }

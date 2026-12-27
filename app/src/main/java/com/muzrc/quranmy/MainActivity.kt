@@ -25,6 +25,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.muzrc.quranmy.audio.QuranAudioStore
 import com.muzrc.quranmy.data.QuranPrefs
 import com.muzrc.quranmy.data.QuranRepository
 import com.muzrc.quranmy.data.ReadingProgressManager
@@ -122,7 +123,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvEmptyTitle: TextView
     private lateinit var tvEmptyDesc: TextView
 
-    // Audio Hub Views
+    // Audio Hub Views (Fasa 4)
     private lateinit var tvAudioHubTitle: TextView
     private lateinit var tvAudioHubDesc: TextView
     private lateinit var cardQariAlafasy: LinearLayout
@@ -137,8 +138,22 @@ class MainActivity : AppCompatActivity() {
     private lateinit var ivCheckAlafasy: ImageView
     private lateinit var ivCheckHusary: ImageView
     private lateinit var ivCheckAbdulBasit: ImageView
+    private lateinit var tvAudioSectionControls: TextView
+    private lateinit var cardAudioControls: LinearLayout
+    private lateinit var tvAudioSpeedLabel: TextView
+    private lateinit var btnHubSpeedSlow: TextView
+    private lateinit var btnHubSpeedNormal: TextView
+    private lateinit var tvAudioRepeatLabel: TextView
+    private lateinit var btnHubRepeatOff: TextView
+    private lateinit var btnHubRepeat3x: TextView
+    private lateinit var btnHubRepeatInf: TextView
+    private lateinit var tvAudioSectionStorage: TextView
+    private lateinit var cardAudioStorage: LinearLayout
+    private lateinit var tvAudioStorageSummary: TextView
+    private lateinit var tvAudioStorageBreakdown: TextView
+    private lateinit var btnClearAllAudioCache: TextView
 
-    // Collection Views (Fasa 3)
+    // Collection Views
     private lateinit var tvCollectionTitle: TextView
     private lateinit var cardCollectionSummary: LinearLayout
     private lateinit var tvCollectionProfile: TextView
@@ -221,6 +236,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshHeroCard()
+        refreshAudioHubUi()
         refreshSettingsUi()
         refreshCollectionUi()
         refreshFeedListData()
@@ -299,6 +315,20 @@ class MainActivity : AppCompatActivity() {
         ivCheckAlafasy = findViewById(R.id.ivCheckAlafasy)
         ivCheckHusary = findViewById(R.id.ivCheckHusary)
         ivCheckAbdulBasit = findViewById(R.id.ivCheckAbdulBasit)
+        tvAudioSectionControls = findViewById(R.id.tvAudioSectionControls)
+        cardAudioControls = findViewById(R.id.cardAudioControls)
+        tvAudioSpeedLabel = findViewById(R.id.tvAudioSpeedLabel)
+        btnHubSpeedSlow = findViewById(R.id.btnHubSpeedSlow)
+        btnHubSpeedNormal = findViewById(R.id.btnHubSpeedNormal)
+        tvAudioRepeatLabel = findViewById(R.id.tvAudioRepeatLabel)
+        btnHubRepeatOff = findViewById(R.id.btnHubRepeatOff)
+        btnHubRepeat3x = findViewById(R.id.btnHubRepeat3x)
+        btnHubRepeatInf = findViewById(R.id.btnHubRepeatInf)
+        tvAudioSectionStorage = findViewById(R.id.tvAudioSectionStorage)
+        cardAudioStorage = findViewById(R.id.cardAudioStorage)
+        tvAudioStorageSummary = findViewById(R.id.tvAudioStorageSummary)
+        tvAudioStorageBreakdown = findViewById(R.id.tvAudioStorageBreakdown)
+        btnClearAllAudioCache = findViewById(R.id.btnClearAllAudioCache)
 
         tvCollectionTitle = findViewById(R.id.tvCollectionTitle)
         cardCollectionSummary = findViewById(R.id.cardCollectionSummary)
@@ -386,12 +416,12 @@ class MainActivity : AppCompatActivity() {
             onJuzukClick = { juzuk -> onOpenJuzuk(juzuk) }
         )
         ayahBookmarkAdapter = AyahBookmarkAdapter(
-            onItemClick = { bm -> onOpenReader(bm.surahNumber, bm.ayahNumber) },
+            onItemClick = { bm -> onOpenReader(bm.surahNumber, bm.ayahNumber, false) },
             onDeleteClick = { bm -> onDeleteAyahBookmark(bm) }
         )
         ayahSearchAdapter = AyahSearchAdapter(
             arabicTypeface = arabicTf,
-            onResultClick = { res -> onOpenReader(res.surahNumber, res.ayahNumber) }
+            onResultClick = { res -> onOpenReader(res.surahNumber, res.ayahNumber, false) }
         )
         rvMainList.adapter = surahAdapter
     }
@@ -419,7 +449,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnContinueReading.setOnClickListener {
-            onOpenReader(prefs.getLastReadSurah(), prefs.getLastReadAyah())
+            onOpenReader(prefs.getLastReadSurah(), prefs.getLastReadAyah(), false)
         }
 
         tabSurah.setOnClickListener {
@@ -479,9 +509,34 @@ class MainActivity : AppCompatActivity() {
             etSearch.setText("")
         }
 
+        // Audio Hub Listeners (Fasa 4)
         cardQariAlafasy.setOnClickListener { selectQari("alafasy") }
         cardQariHusary.setOnClickListener { selectQari("husary") }
         cardQariAbdulBasit.setOnClickListener { selectQari("abdul_basit") }
+
+        btnHubSpeedSlow.setOnClickListener {
+            prefs.audioSpeed = 0.75f
+            refreshAudioHubUi()
+        }
+        btnHubSpeedNormal.setOnClickListener {
+            prefs.audioSpeed = 1.0f
+            refreshAudioHubUi()
+        }
+        btnHubRepeatOff.setOnClickListener {
+            prefs.audioRepeatMode = "off"
+            refreshAudioHubUi()
+        }
+        btnHubRepeat3x.setOnClickListener {
+            prefs.audioRepeatMode = "3x"
+            refreshAudioHubUi()
+        }
+        btnHubRepeatInf.setOnClickListener {
+            prefs.audioRepeatMode = "inf"
+            refreshAudioHubUi()
+        }
+        btnClearAllAudioCache.setOnClickListener {
+            showClearAudioCacheDialog()
+        }
 
         btnOpenPinnedList.setOnClickListener {
             currentSection = BottomSection.HOME
@@ -547,6 +602,25 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun showClearAudioCacheDialog() {
+        val (count, bytes) = QuranAudioStore.getTotalStats(this)
+        if (count == 0) {
+            Toast.makeText(this, R.string.msg_audio_cache_cleared, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val sizeStr = QuranAudioStore.formatBytes(bytes)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_clear_audio_title)
+            .setMessage(getString(R.string.dialog_clear_audio_msg, count, sizeStr))
+            .setPositiveButton(R.string.dialog_clear_audio_confirm) { _, _ ->
+                QuranAudioStore.clearAllAudioCache(this)
+                Toast.makeText(this, R.string.msg_audio_cache_cleared, Toast.LENGTH_SHORT).show()
+                refreshAudioHubUi()
+            }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
+    }
+
     private fun showResetProfileDialog() {
         val isKids = prefs.isKidsMode
         val modeName = getString(if (isKids) R.string.mode_kids else R.string.mode_adult)
@@ -571,11 +645,11 @@ class MainActivity : AppCompatActivity() {
     private fun updateVersionLabel() {
         val verName = try {
             @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.3"
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.4"
         } catch (_: Exception) {
-            "1.0.3"
+            "1.0.4"
         }
-        tvVersionInfo.text = "QuranMY v$verName • Fasa 3"
+        tvVersionInfo.text = "QuranMY v$verName • Fasa 4"
     }
 
     private fun scheduleSearchRefresh() {
@@ -593,24 +667,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun onOpenSurah(surah: SurahInfo, ayahNumber: Int) {
-        onOpenReader(surah.number, ayahNumber)
+        onOpenReader(surah.number, ayahNumber, false)
     }
 
     private fun onOpenJuzuk(juzuk: JuzukInfo) {
-        onOpenReader(juzuk.startSurah, juzuk.startAyah)
+        onOpenReader(juzuk.startSurah, juzuk.startAyah, false)
     }
 
-    private fun onOpenReader(surahNumber: Int, targetAyah: Int) {
-        startActivity(ReaderActivity.createIntent(this, surahNumber, targetAyah))
+    private fun onOpenReader(surahNumber: Int, targetAyah: Int, autoPlay: Boolean) {
+        startActivity(ReaderActivity.createIntent(this, surahNumber, targetAyah, autoPlay))
     }
 
     private fun onPlaySurah(surah: SurahInfo) {
-        val qari = SurahCatalog.getQariById(prefs.selectedQariId)
-        Toast.makeText(
-            this,
-            getString(R.string.msg_audio_phase4, qari.displayName, "Surah ${surah.rumiName}"),
-            Toast.LENGTH_SHORT
-        ).show()
+        onOpenReader(surah.number, 1, true)
     }
 
     private fun onTogglePinSurah(surah: SurahInfo) {
@@ -888,10 +957,53 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshAudioHubUi() {
+        val isDark = prefs.isDarkTheme
+        val activeBg = if (isDark) R.drawable.bg_button_outline_teal_dark else R.drawable.bg_button_outline_teal_light
+        val inactiveBg = if (isDark) R.drawable.bg_pill_dark else R.drawable.bg_pill_light
+        val activeColor = ContextCompat.getColor(
+            this, if (isDark) R.color.dark_accent_teal else R.color.light_accent_teal
+        )
+        val inactiveColor = ContextCompat.getColor(
+            this, if (isDark) R.color.dark_text_secondary else R.color.light_text_secondary
+        )
+
         val activeId = prefs.selectedQariId
         ivCheckAlafasy.visibility = if (activeId == "alafasy") View.VISIBLE else View.INVISIBLE
         ivCheckHusary.visibility = if (activeId == "husary") View.VISIBLE else View.INVISIBLE
         ivCheckAbdulBasit.visibility = if (activeId == "abdul_basit") View.VISIBLE else View.INVISIBLE
+
+        val isSlow = prefs.audioSpeed < 0.9f
+        btnHubSpeedSlow.setBackgroundResource(if (isSlow) activeBg else inactiveBg)
+        btnHubSpeedSlow.setTextColor(if (isSlow) activeColor else inactiveColor)
+        btnHubSpeedNormal.setBackgroundResource(if (!isSlow) activeBg else inactiveBg)
+        btnHubSpeedNormal.setTextColor(if (!isSlow) activeColor else inactiveColor)
+
+        val rep = prefs.audioRepeatMode
+        btnHubRepeatOff.setBackgroundResource(if (rep == "off") activeBg else inactiveBg)
+        btnHubRepeatOff.setTextColor(if (rep == "off") activeColor else inactiveColor)
+        btnHubRepeat3x.setBackgroundResource(if (rep == "3x") activeBg else inactiveBg)
+        btnHubRepeat3x.setTextColor(if (rep == "3x") activeColor else inactiveColor)
+        btnHubRepeatInf.setBackgroundResource(if (rep == "inf") activeBg else inactiveBg)
+        btnHubRepeatInf.setTextColor(if (rep == "inf") activeColor else inactiveColor)
+
+        val (totalCount, totalBytes) = QuranAudioStore.getTotalStats(this)
+        tvAudioStorageSummary.text = getString(
+            R.string.audio_hub_storage_summary,
+            totalCount,
+            QuranAudioStore.formatBytes(totalBytes)
+        )
+
+        val breakdown = buildString {
+            for ((idx, qari) in SurahCatalog.qariList.withIndex()) {
+                val (c, b) = QuranAudioStore.getQariStats(this@MainActivity, qari.id)
+                if (idx > 0) append("\n")
+                append(qari.displayName)
+                append(": ")
+                append(getString(R.string.audio_hub_qari_stat, c, QuranAudioStore.formatBytes(b)))
+            }
+        }
+        tvAudioStorageBreakdown.text = breakdown
+        btnClearAllAudioCache.alpha = if (totalCount > 0) 1.0f else 0.45f
     }
 
     private fun refreshCollectionUi() {
@@ -1019,12 +1131,24 @@ class MainActivity : AppCompatActivity() {
         tvEmptyTitle.setTextColor(primaryText)
         tvEmptyDesc.setTextColor(secondaryText)
 
+        // Audio Hub
         tvAudioHubTitle.setTextColor(primaryText)
         tvAudioHubDesc.setTextColor(secondaryText)
-        listOf(cardQariAlafasy, cardQariHusary, cardQariAbdulBasit).forEach { it.setBackgroundResource(cardBgRes) }
-        listOf(tvQariAlafasyName, tvQariHusaryName, tvQariAbdulBasitName).forEach { it.setTextColor(primaryText) }
-        listOf(tvQariAlafasyDesc, tvQariHusaryDesc, tvQariAbdulBasitDesc).forEach { it.setTextColor(secondaryText) }
+        listOf(
+            cardQariAlafasy, cardQariHusary, cardQariAbdulBasit,
+            cardAudioControls, cardAudioStorage
+        ).forEach { it.setBackgroundResource(cardBgRes) }
+        listOf(
+            tvQariAlafasyName, tvQariHusaryName, tvQariAbdulBasitName,
+            tvAudioSpeedLabel, tvAudioRepeatLabel, tvAudioStorageSummary
+        ).forEach { it.setTextColor(primaryText) }
+        listOf(
+            tvQariAlafasyDesc, tvQariHusaryDesc, tvQariAbdulBasitDesc,
+            tvAudioStorageBreakdown
+        ).forEach { it.setTextColor(secondaryText) }
+        listOf(tvAudioSectionControls, tvAudioSectionStorage).forEach { it.setTextColor(accentGold) }
 
+        // Collection
         tvCollectionTitle.setTextColor(primaryText)
         cardCollectionSummary.setBackgroundResource(heroBgRes)
         tvCollectionProfile.setTextColor(accentTeal)
@@ -1035,6 +1159,7 @@ class MainActivity : AppCompatActivity() {
         btnOpenPinnedList.setBackgroundResource(btnOutlineRes)
         btnOpenPinnedList.setTextColor(accentTeal)
 
+        // Settings
         tvSettingsTitle.setTextColor(primaryText)
         listOf(tvSettingsSectionDisplay, tvSettingsSectionSystem, tvSettingsSectionAbout).forEach {
             it.setTextColor(accentGold)

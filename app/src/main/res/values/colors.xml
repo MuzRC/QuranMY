@@ -9,6 +9,7 @@
     <color name="dark_card_stroke">#1F3145</color>
     <color name="dark_card_read_bg">#10272A</color>
     <color name="dark_card_read_stroke">#1F5D59</color>
+    <color name="dark_card_playing_bg">#132C3C</color>
     <color name="dark_text_primary">#F1F5F9</color>
     <color name="dark_text_secondary">#94A3B8</color>
     <color name="dark_text_muted">#64748B</color>
@@ -26,6 +27,7 @@
     <color name="light_card_stroke">#DCE6EE</color>
     <color name="light_card_read_bg">#ECFDF5</color>
     <color name="light_card_read_stroke">#6EE7B7</color>
+    <color name="light_card_playing_bg">#E0F7FA</color>
     <color name="light_text_primary">#0F172A</color>
     <color name="light_text_secondary">#475569</color>
     <color name="light_text_muted">#64748B</color>

@@ -10,7 +10,7 @@
     android:orientation="vertical"
     android:padding="14dp">
 
-    <!-- Bar Atas: Nombor Ayat, Juzuk, Status Dibaca & Aksi Pantas -->
+    <!-- Bar Atas: Nombor Ayat, Juzuk, Status & Aksi Pantas -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -23,30 +23,30 @@
             android:layout_height="26dp"
             android:background="@drawable/bg_pill_dark"
             android:gravity="center"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
             android:text="1:1"
             android:textColor="@color/dark_accent_gold"
-            android:textSize="12sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvAyahJuzuk"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="6dp"
             android:text="Juzuk 1"
             android:textColor="@color/dark_text_muted"
-            android:textSize="11sp" />
+            android:textSize="10sp" />
 
         <TextView
             android:id="@+id/tvAyahReadTag"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="6dp"
             android:text="@string/reader_read_tag"
             android:textColor="@color/success_green"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:textStyle="bold"
             android:visibility="gone" />
 
@@ -55,11 +55,35 @@
             android:layout_height="1dp"
             android:layout_weight="1" />
 
-        <!-- Tanda Semak Sudah Dibaca (Fasa 3) -->
+        <!-- Audio Main / Jeda Ayat (Fasa 4) -->
+        <ImageView
+            android:id="@+id/btnAyahPlay"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="Main Audio Ayat"
+            android:focusable="true"
+            android:padding="5dp"
+            android:src="@drawable/ic_play_circle" />
+
+        <!-- Muat Turun Audio Offline Ikut Ayat (Fasa 4) -->
+        <ImageView
+            android:id="@+id/btnAyahDownload"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="Muat Turun Audio Ayat"
+            android:focusable="true"
+            android:padding="6dp"
+            android:src="@drawable/ic_download" />
+
+        <!-- Tanda Semak Sudah Dibaca -->
         <ImageView
             android:id="@+id/btnAyahReadCheck"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:contentDescription="Tanda Sudah Dibaca"
@@ -69,19 +93,19 @@
 
         <ImageView
             android:id="@+id/btnAyahLastRead"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:contentDescription="Set Terakhir Dibaca"
             android:focusable="true"
-            android:padding="7dp"
+            android:padding="6dp"
             android:src="@drawable/ic_flag" />
 
         <ImageView
             android:id="@+id/btnAyahBookmark"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:contentDescription="Penanda Ayat"
@@ -91,13 +115,13 @@
 
         <ImageView
             android:id="@+id/btnAyahCopy"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:contentDescription="Salin Ayat"
             android:focusable="true"
-            android:padding="7dp"
+            android:padding="6dp"
             android:src="@drawable/ic_copy" />
     </LinearLayout>
 

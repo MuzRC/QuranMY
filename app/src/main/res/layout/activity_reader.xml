@@ -104,7 +104,7 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Bar Kemajuan Surah Melekat di Bawah Header (Fasa 3) -->
+    <!-- Bar Kemajuan Surah & Butang Audio Pantas -->
     <LinearLayout
         android:id="@+id/layoutReaderProgress"
         android:layout_width="match_parent"
@@ -133,6 +133,22 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/btnReaderAudioMenu"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_button_outline_teal_dark"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="@string/reader_btn_audio_menu"
+                android:textColor="@color/dark_accent_teal"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
                 android:id="@+id/btnReaderProgressActions"
                 android:layout_width="wrap_content"
                 android:layout_height="26dp"
@@ -157,6 +173,44 @@
             android:max="100"
             android:progress="0"
             android:progressDrawable="@drawable/progress_bar_quran" />
+
+        <!-- Status Muat Turun Surah (Muncul hanya semasa muat turun aktif) -->
+        <LinearLayout
+            android:id="@+id/layoutSurahDownloadBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvSurahDownloadStatus"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Muat turun audio: 0 / 7 ayat..."
+                android:textColor="@color/dark_accent_gold"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnCancelSurahDownload"
+                android:layout_width="wrap_content"
+                android:layout_height="24dp"
+                android:background="@drawable/bg_button_danger_outline"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="@string/dialog_cancel"
+                android:textColor="@color/danger_red"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 
     <View
@@ -294,6 +348,141 @@
                 android:textStyle="bold" />
         </LinearLayout>
     </FrameLayout>
+
+    <!-- Mini Pemain Audio Qari (Fasa 4) -->
+    <LinearLayout
+        android:id="@+id/layoutAudioPlayerBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/dark_surface"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvAudioPlayerStatus"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Ayat 1 • Mishary Rashid Alafasy"
+                android:textColor="@color/dark_accent_teal"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvAudioRepeatBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="Pusingan 1/3"
+                android:textColor="@color/dark_accent_gold"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/btnAudioPrev"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="Ayat Sebelum"
+                android:focusable="true"
+                android:padding="6dp"
+                android:src="@drawable/ic_skip_prev" />
+
+            <ImageView
+                android:id="@+id/btnAudioPlayPause"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="Main atau Jeda"
+                android:focusable="true"
+                android:padding="5dp"
+                android:src="@drawable/ic_pause_circle" />
+
+            <ImageView
+                android:id="@+id/btnAudioNext"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="Ayat Seterusnya"
+                android:focusable="true"
+                android:padding="6dp"
+                android:src="@drawable/ic_skip_next" />
+
+            <ImageView
+                android:id="@+id/btnAudioStop"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="Henti Audio"
+                android:focusable="true"
+                android:padding="7dp"
+                android:src="@drawable/ic_stop" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/btnAudioRepeat"
+                android:layout_width="wrap_content"
+                android:layout_height="30dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_pill_dark"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
+                android:text="@string/audio_repeat_1x"
+                android:textColor="@color/dark_text_primary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnAudioSpeed"
+                android:layout_width="wrap_content"
+                android:layout_height="30dp"
+                android:background="@drawable/bg_pill_dark"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
+                android:text="@string/audio_speed_normal"
+                android:textColor="@color/dark_text_primary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
 
     <!-- Bar Bawah Navigasi Surah Sebelum / Seterusnya -->
     <View
