@@ -141,26 +141,27 @@ QuranMY/
 - FASA 4 (SELESAI): Enjin audio Qari EveryAyah CDN lengkap (QuranAudioStore.kt & QuranAudioPlayer.kt), sokongan 3 Qari, offline-first ikut ayat, mod ulang (1x/3x/∞), kelajuan (0.75x/1.0x), Mini Pemain Audio, dan Hub Audio.
 - FASA 5 (SELESAI): Kunci keluar Mod Kanak-Kanak (tekan lama 3s / PIN 4-digit SHA-256+salt + sekatan 30s), lencana Bintang Emas surah selesai, sorok menu teknikal semasa Mod Kanak-Kanak, dan Peringatan Bacaan Harian AlarmManager.
 - FASA 6 (SELESAI): Sistem In-App Updater lengkap (UpdateModels.kt, UpdateManager.kt, ApkDownloadService.kt ForegroundService dataSync + PARTIAL_WAKE_LOCK + WifiLock untuk muat turun skrin padam, ApkInstaller.kt auto-install anti-freeze melalui FileProvider + semakan izin sumber tidak diketahui).
-- FASA 7 (DIJANA DALAM ZIP - AKHIR): Workflow GitHub Actions lengkap (.github/workflows/build-apk.yml) dengan 5 Actions Secrets + semakan automatik aset offline + kemaskini automatik version.json, semakan & pengukuhan akhir R8 (app/build.gradle.kts + app/proguard-rules.pro), pembersihan label fasa pengeluaran (MainActivity.kt, activity_main.xml, strings.xml), dan finalisasi handoff.txt.
+- FASA 7 (SELESAI): Workflow GitHub Actions lengkap (.github/workflows/build-apk.yml) dengan 5 Actions Secrets + semakan automatik aset offline + kemaskini automatik version.json, semakan & pengukuhan akhir R8 (app/build.gradle.kts + app/proguard-rules.pro), pembersihan label fasa pengeluaran, dan finalisasi handoff.txt.
+- PEMBAIKAN RTL TEKS ARAB (DIJANA DALAM ZIP): Membetulkan konflik `gravity="end"` dengan `textDirection="rtl"` pada `TextView` teks Arab (`item_ayah_card.xml` & `item_ayah_search.xml`) kepada `gravity="right"` + `textAlignment="gravity"` + `textDirection="rtl"` supaya semua ayat Arab rapat kanan dan mengalir kanan-ke-kiri dengan tepat pada Android 8.0–15, serta menambah `textDirection="rtl"` + `textAlignment="gravity"` pada `tvBismillah` (`activity_reader.xml`), `tvArabicPreview` (`activity_main.xml`), dan `tvJuzukArabic` (`item_juzuk_card.xml`).
 
 [SEDANG DILAKSANAKAN]
-- Ekstrak QuranMY_Fasa7.zip di Termux, push ke repositori GitHub MuzRC/QuranMY, dan pantau binaan Release APK pertama di tab GitHub Actions.
+- Ekstrak QuranMY_FixRTL.zip di Termux dan push ke repositori GitHub MuzRC/QuranMY untuk jana Release APK baharu dengan penjajaran RTL tepat.
 
 [DALAM PERANCANGAN]
 - Ujian pemasangan & penggunaan harian pada telefon harian dan tablet ZMX XT30J; sebarang penambahbaikan selepas ujian lapangan (v1.0.x+) boleh diteruskan terus dari handoff.txt ini.
 
 ------------------------------------------------------------
-4. REKOD PERUBAHAN STRUKTUR FAIL (FASA 7)
+4. REKOD PERUBAHAN STRUKTUR FAIL (PEMBAIKAN RTL TEKS ARAB)
 ------------------------------------------------------------
 [DITAMBAH]
-- .github/workflows/build-apk.yml
+- Tiada
 
 [DIUBAH]
-- app/build.gradle.kts
-- app/proguard-rules.pro
-- app/src/main/java/com/muzrc/quranmy/MainActivity.kt
+- app/src/main/res/layout/item_ayah_card.xml
+- app/src/main/res/layout/item_ayah_search.xml
+- app/src/main/res/layout/activity_reader.xml
 - app/src/main/res/layout/activity_main.xml
-- app/src/main/res/values/strings.xml
+- app/src/main/res/layout/item_juzuk_card.xml
 - handoff.txt
 
 [DIPADAM]

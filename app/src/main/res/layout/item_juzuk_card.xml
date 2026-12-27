@@ -63,8 +63,11 @@
         android:id="@+id/tvJuzukArabic"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:gravity="right"
         android:text="الم"
+        android:textAlignment="gravity"
         android:textColor="@color/dark_accent_teal"
+        android:textDirection="rtl"
         android:textSize="17sp"
         android:textStyle="bold" />
 
