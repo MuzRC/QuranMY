@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QuranMY</string>
+    <string name="app_subtitle">Rasm Uthmani • Terjemahan Basmeih</string>
+
+    <!-- Mod Pengguna -->
+    <string name="mode_adult">Dewasa</string>
+    <string name="mode_kids">Kanak-Kanak</string>
+    <string name="kids_banner_text">Mod Kanak-Kanak Aktif — Surah Al-Fatihah &amp; Juz Amma diutamakan</string>
+
+    <!-- Kad Terakhir Dibaca -->
+    <string name="last_read_label">Terakhir Dibaca:</string>
+    <string name="btn_continue_reading">Sambung Baca</string>
+    <string name="progress_overall_format">%1$d / 6,236 ayat • %2$.1f%%</string>
+
+    <!-- Tab Tengah -->
+    <string name="tab_surah">Surah</string>
+    <string name="tab_juzuk">Juzuk</string>
+    <string name="tab_bookmark">Penanda</string>
+    <string name="tab_search">Cari Ayat</string>
+
+    <!-- Navigasi Bawah -->
+    <string name="nav_home">Utama</string>
+    <string name="nav_surah">Surah</string>
+    <string name="nav_audio">Audio</string>
+    <string name="nav_collection">Koleksi</string>
+    <string name="nav_settings">Tetapan</string>
+
+    <!-- Carian & Senarai -->
+    <string name="search_hint">Cari nama surah, nombor atau makna...</string>
+    <string name="empty_bookmark_title">Tiada Surah Disemat</string>
+    <string name="empty_bookmark_desc">Tekan ikon pin pada mana-mana kad surah untuk simpan ke senarai Penanda pantas anda.</string>
+    <string name="empty_search_title">Tiada Padanan Ditemui</string>
+    <string name="empty_search_desc">Cuba kata kunci lain seperti Al-Kahf, Yasin, 36 atau Pembukaan.</string>
+    <string name="surah_meta_format">%1$d Ayat • %2$s</string>
+    <string name="juzuk_title_format">Juzuk %1$d • %2$s</string>
+    <string name="juzuk_start_format">Bermula di %1$s</string>
+    <string name="badge_reference_footer">Teks Rujukan Rasm Uthmani • Terjemahan Basmeih</string>
+
+    <!-- Audio Hub -->
+    <string name="audio_hub_title">Audio Bacaan Qari</string>
+    <string name="audio_hub_desc">Pilih Qari pilihan anda. Enjin penstriman &amp; muat turun audio luar talian ikut ayat (EveryAyah CDN) akan diaktifkan sepenuhnya pada Fasa 4.</string>
+    <string name="audio_active_label">Qari Aktif</string>
+
+    <!-- Koleksi -->
+    <string name="collection_title">Koleksi &amp; Kemajuan Bacaan</string>
+    <string name="collection_profile_format">Profil Aktif: Mod %1$s</string>
+    <string name="collection_pinned_count">%1$d Surah Disemat</string>
+    <string name="collection_read_count">%1$d / 6,236 Ayat Selesai</string>
+    <string name="collection_btn_open_pinned">Buka Senarai Penanda</string>
+
+    <!-- Tetapan -->
+    <string name="settings_title">Tetapan QuranMY</string>
+    <string name="settings_section_display">Paparan &amp; Mod Pengguna</string>
+    <string name="settings_kids_mode">Mod Mesra Kanak-Kanak</string>
+    <string name="settings_kids_mode_desc">Utamakan Al-Fatihah &amp; Juz Amma, tulisan Arab lebih besar, serta rekod kemajuan berasingan.</string>
+    <string name="settings_dark_theme">Tema Dark Midnight</string>
+    <string name="settings_dark_theme_desc">Tutup suis ini untuk beralih ke tema cerah Soft Day.</string>
+    <string name="settings_show_rumi">Tunjuk Sebutan Rumi</string>
+    <string name="settings_show_rumi_desc">Lalai ditutup. Alat bantu awal sahaja — utamakan bacaan teks Arab dan audio Qari.</string>
+    <string name="settings_arabic_size">Saiz Tulisan Arab</string>
+    <string name="settings_arabic_preview">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</string>
+    <string name="settings_section_qari">Pilihan Qari (EveryAyah)</string>
+    <string name="settings_section_reminder">Peringatan &amp; Kemaskini</string>
+    <string name="settings_reminder_title">Peringatan Bacaan Harian</string>
+    <string name="settings_reminder_desc">Notifikasi ringan berasaskan AlarmManager akan diaktifkan pada Fasa 5.</string>
+    <string name="settings_updater_title">Semak Kemaskini Aplikasi</string>
+    <string name="settings_updater_desc">Sistem In-App Updater automatik (GitHub MuzRC/QuranMY) akan diaktifkan pada Fasa 6.</string>
+    <string name="settings_btn_check_update">Semak Kemaskini</string>
+    <string name="settings_section_about">Sumber Data &amp; Penafian</string>
+    <string name="settings_disclaimer">QuranMY menggunakan rujukan teks Al-Quran Rasm Uthmani dan terjemahan Bahasa Melayu (Abdullah Muhammad Basmeih) daripada sumber data terbuka bagi tujuan bacaan dan pembelajaran peribadi. Aplikasi ini dibina secara persendirian oleh Musa Bin Sarudin (MuzRC) dan tidak membawa cop pengesahan rasmi KDN atau JAKIM.</string>
+
+    <!-- Mesej Fasa 1 -->
+    <string name="msg_reader_phase2">Skrin bacaan penuh %1$s (teks offline + Rumi + terjemahan) akan dibuka pada Fasa 2.</string>
+    <string name="msg_audio_phase4">Pemain audio Qari (%1$s) untuk %2$s akan diaktifkan pada Fasa 4.</string>
+    <string name="msg_updater_phase6">Sistem In-App Updater (muat turun skrin padam + auto-pasang) akan diaktifkan pada Fasa 6.</string>
+    <string name="msg_pinned_added">%1$s disimpan ke Penanda.</string>
+    <string name="msg_pinned_removed">%1$s dibuang daripada Penanda.</string>
+    <string name="msg_mode_switched">Ditukar ke Mod %1$s.</string>
+</resources>

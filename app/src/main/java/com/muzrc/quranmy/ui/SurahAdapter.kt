@@ -1,0 +1,117 @@
+package com.muzrc.quranmy.ui
+
+import android.content.res.ColorStateList
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.core.widget.ImageViewCompat
+import androidx.recyclerview.widget.RecyclerView
+import com.muzrc.quranmy.R
+import com.muzrc.quranmy.model.SurahInfo
+
+class SurahAdapter(
+    private val onSurahClick: (SurahInfo) -> Unit,
+    private val onPlayClick: (SurahInfo) -> Unit,
+    private val onPinClick: (SurahInfo) -> Unit
+) : RecyclerView.Adapter<SurahAdapter.SurahViewHolder>() {
+
+    private var items: List<SurahInfo> = emptyList()
+    private var pinnedSet: Set<Int> = emptySet()
+    private var progressProvider: (Int) -> Int = { 0 }
+    private var isDarkTheme: Boolean = true
+
+    fun submitData(
+        newItems: List<SurahInfo>,
+        pinned: Set<Int>,
+        darkTheme: Boolean,
+        surahProgressProvider: (Int) -> Int
+    ) {
+        items = newItems
+        pinnedSet = pinned
+        isDarkTheme = darkTheme
+        progressProvider = surahProgressProvider
+        notifyDataSetChanged()
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SurahViewHolder {
+        val view = LayoutInflater.from(parent.context)
+            .inflate(R.layout.item_surah_card, parent, false)
+        return SurahViewHolder(view)
+    }
+
+    override fun onBindViewHolder(holder: SurahViewHolder, position: Int) {
+        holder.bind(items[position])
+    }
+
+    override fun getItemCount(): Int = items.size
+
+    inner class SurahViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        private val cardRoot: View = itemView.findViewById(R.id.cardSurahRoot)
+        private val tvNumber: TextView = itemView.findViewById(R.id.tvSurahNumber)
+        private val tvName: TextView = itemView.findViewById(R.id.tvSurahName)
+        private val tvMeta: TextView = itemView.findViewById(R.id.tvSurahMeta)
+        private val tvMeaning: TextView = itemView.findViewById(R.id.tvSurahMeaning)
+        private val btnPlay: ImageView = itemView.findViewById(R.id.btnSurahPlay)
+        private val btnPin: ImageView = itemView.findViewById(R.id.btnSurahPin)
+        private val progressSurah: ProgressBar = itemView.findViewById(R.id.progressSurah)
+
+        fun bind(surah: SurahInfo) {
+            val ctx = itemView.context
+            val isPinned = pinnedSet.contains(surah.number)
+            val pct = progressProvider(surah.number)
+
+            cardRoot.setBackgroundResource(
+                if (isDarkTheme) R.drawable.bg_card_dark else R.drawable.bg_card_light
+            )
+
+            val primaryColor = ContextCompat.getColor(
+                ctx, if (isDarkTheme) R.color.dark_text_primary else R.color.light_text_primary
+            )
+            val secondaryColor = ContextCompat.getColor(
+                ctx, if (isDarkTheme) R.color.dark_text_secondary else R.color.light_text_secondary
+            )
+            val mutedColor = ContextCompat.getColor(
+                ctx, if (isDarkTheme) R.color.dark_text_muted else R.color.light_text_muted
+            )
+            val accentTeal = ContextCompat.getColor(
+                ctx, if (isDarkTheme) R.color.dark_accent_teal else R.color.light_accent_teal
+            )
+            val accentGold = ContextCompat.getColor(
+                ctx, if (isDarkTheme) R.color.dark_accent_gold else R.color.light_accent_gold
+            )
+
+            tvNumber.text = surah.number.toString()
+            tvNumber.setTextColor(accentGold)
+
+            tvName.text = "${surah.number} • ${surah.rumiName} (${surah.arabicName})"
+            tvName.setTextColor(primaryColor)
+
+            tvMeta.text = ctx.getString(R.string.surah_meta_format, surah.ayahCount, surah.revelationType)
+            tvMeta.setTextColor(secondaryColor)
+
+            tvMeaning.text = surah.malayMeaning
+            tvMeaning.setTextColor(mutedColor)
+
+            ImageViewCompat.setImageTintList(btnPlay, ColorStateList.valueOf(accentTeal))
+
+            if (isPinned) {
+                btnPin.setImageResource(R.drawable.ic_pin_filled)
+                ImageViewCompat.setImageTintList(btnPin, ColorStateList.valueOf(accentGold))
+            } else {
+                btnPin.setImageResource(R.drawable.ic_pin)
+                ImageViewCompat.setImageTintList(btnPin, ColorStateList.valueOf(mutedColor))
+            }
+
+            progressSurah.progress = pct
+            progressSurah.visibility = if (pct > 0) View.VISIBLE else View.GONE
+
+            cardRoot.setOnClickListener { onSurahClick(surah) }
+            btnPlay.setOnClickListener { onPlayClick(surah) }
+            btnPin.setOnClickListener { onPinClick(surah) }
+        }
+    }
+}
