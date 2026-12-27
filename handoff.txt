@@ -27,22 +27,24 @@ Tema UI       : Dwi-Tema (Dark Midnight Lalai & Soft Day, Tukar di Tetapan)
 ------------------------------------------------------------
 1. SPESIFIKASI TERAS & SENI BINA QURANMY
 ------------------------------------------------------------
-- Sumber Data Luar Talian & Skrip Penjana Aset (AKTIF FASA 2):
-  * scripts/fetch_quran_assets.py memuat turun data sahih Al-Quran Cloud API (quran-uthmani + ms.basmeih + en.transliteration — 114 surah, 6,236 ayat tepat) dan memampatkannya ke app/src/main/assets/quran_data.json.gz (~1.3 MB), serta memuat turun font Arab KFGQPC Uthmanic Script HAFS (sandaran Amiri Quran) ke app/src/main/assets/fonts/uthmanic_hafs.ttf.
-  * QuranRepository.kt membaca assets/quran_data.json.gz (100% offline) sebagai keutamaan pertama, menyemak cache tempatan (filesDir/quran_cache/) sebagai keutamaan kedua, dan menyediakan sandaran muat turun API automatik sekali lalu ke cache jika bundel belum dijana.
-  * QuranFontHelper.kt memuatkan assets/fonts/uthmanic_hafs.ttf dengan selamat beserta sandaran automatik Typeface.SERIF (sifar risiko crash).
+- Sumber Data Luar Talian & Skrip Penjana Aset (AKTIF FASA 2 + DIBERSIHKAN FASA 3):
+  * scripts/fetch_quran_assets.py memuat turun data sahih Al-Quran Cloud API (quran-uthmani + ms.basmeih + en.transliteration — 114 surah, 6,236 ayat tepat) ke app/src/main/assets/quran_data.json.gz serta font Arab KFGQPC Uthmanic Script HAFS ke app/src/main/assets/fonts/uthmanic_hafs.ttf.
+  * QuranRepository.kt membaca bundel luar talian (assets/quran_data.json.gz) sebagai keutamaan pertama, cache tempatan sebagai keutamaan kedua, dan sandaran API automatik sebagai pilihan ketiga (sintaks escape regex & Unicode dibersihkan pada Fasa 3).
   * Tiada cop atau klaim kelulusan rasmi KDN/JAKIM; penafian jelas dipaparkan di halaman Tetapan.
-- UI Ringan Dwi-Tema & Skrin Bacaan (AKTIF FASA 1 & FASA 2):
-  * Dark Midnight (#0B131E / #121E2D / #2DD4BF / #E2BE67) sebagai lalai + Soft Day (#F3F7F9 / #FFFFFF / #0F766E / #B4831D).
-  * ReaderActivity.kt + AyahAdapter.kt: paparan penuh ayat Rasm Uthmani (RTL), banner Bismillah automatik (kecuali Al-Fatihah & At-Taubah), suis pantas Sebutan Rumi On/Off (lalai Off) beserta nota peringatan, pelaras saiz tulisan Arab (A-/A+) terus dalam skrin bacaan, penjarakan baris lebih luas dalam Mod Kanak-Kanak, butang Set Terakhir Dibaca, Penanda Ayat (Bookmark), Salin Ayat, dan navigasi pantas Surah Sebelum/Seterusnya.
-  * Tab Penanda menyokong penapis Penanda Ayat & Surah Disemat (berasingan antara profil Dewasa & Kanak-Kanak dalam QuranPrefs.kt).
-  * Tab Cari Ayat menyokong carian penuh merentasi 6,236 ayat (kata kunci Bahasa Melayu Basmeih, Rumi, Arab, atau rujukan seperti 2:255) pada thread latar belakang (ExecutorService + debounce 220ms).
-- Penanda Ayat Dibaca & Progress Bar (FASA 3):
-  * Tanda selesai per ayat, auto-tanda 1..X, bar kemajuan per-surah/keseluruhan, dan streak harian.
-- Audio Qari EveryAyah CDN (FASA 4):
+- UI Ringan Dwi-Tema & Skrin Bacaan (AKTIF FASA 1–3):
+  * Dark Midnight (#0B131E / #121E2D / #2DD4BF / #E2BE67) lalai + Soft Day (#F3F7F9 / #FFFFFF / #0F766E / #B4831D).
+  * ReaderActivity.kt + AyahAdapter.kt: paparan penuh Rasm Uthmani RTL, banner Bismillah automatik, suis pantas Sebutan Rumi On/Off, laras font A-/A+, Penanda Ayat, Salin Ayat, dan navigasi Surah Sebelum/Seterusnya.
+- Penanda Ayat Sudah Dibaca, Progress Bar & Streak Harian Berasingan (AKTIF FASA 3):
+  * ReadingProgressManager.kt menyimpan ayat dibaca dalam format julat padat ("1-15,18,20-25") di dalam SharedPreferences (`quranmy_progress`) tanpa pangkalan data berat, terasing sepenuhnya antara profil Dewasa (`adult_`) dan Kanak-Kanak (`kids_`).
+  * Tanda semak (`✓`) pada setiap kad ayat dengan gaya kad hijau/teal lembut (`bg_card_read_dark` / `bg_card_read_light`) dan label "Dibaca".
+  * Pilihan Auto-Tanda 1–X: menekan ikon bendera (Set Terakhir Dibaca) atau tekan lama mana-mana kad ayat membuka dialog pilihan menanda ayat 1 hingga X sekaligus sebagai sudah dibaca.
+  * Bar kemajuan dinamik di 3 lokasi: Kad Terakhir Dibaca Skrin Utama (keseluruhan 6,236 ayat + jumlah surah selesai + streak harian + bacaan hari ini), setiap Kad Surah (nisbah X/Y ayat atau lencana hijau "✓ Selesai" + bar nipis), dan bar kemajuan melekat di bawah header Skrin Bacaan lengkap dengan menu pantas "Tanda / Reset" (Tanda Semua Ayat Surah / Reset Surah Ini).
+  * Enjin Streak Harian (`java.time.LocalDate`): menjejak hari bacaan berturut-turut, rekod streak terbaik, dan bilangan ayat dibaca hari ini secara berasingan bagi profil Dewasa & Kanak-Kanak.
+  * Tab Koleksi memaparkan statistik penuh profil aktif serta butang "Reset Kemajuan Profil Ini" dengan pengesahan dialog (hanya mereset profil aktif).
+- Audio Qari EveryAyah CDN (DIRANCANG FASA 4):
   * Pilihan 3 Qari: Mishary Rashid Alafasy (lalai), Mahmoud Khalil Al-Husary, dan Abdul Basit Abdus Samad.
   * Penstriman & muat turun luar talian ikut ayat + ulang ayat (loop) & kawalan kelajuan.
-- Suis Mod Dewasa / Kanak-Kanak & Peringatan Bacaan Harian (FASA 5):
+- Suis Mod Dewasa / Kanak-Kanak & Peringatan Bacaan Harian (DIRANCANG FASA 5):
   * Kunci perlindungan keluar Mod Kanak-Kanak (tekan lama / pilihan PIN 4-digit), lencana bintang surah selesai, dan notifikasi AlarmManager ringan.
 - Semakan Sistem In-App Updater (Peraturan 8 - DIRANCANG FASA 6):
   * Butang manual "Semak Kemaskini" tersedia di halaman Tetapan; enjin penuh Version Checker (version.json GitHub MuzRC/QuranMY), ForegroundService ApkDownloadService (PARTIAL_WAKE_LOCK + WifiLock untuk muat turun skrin padam), dan ApkInstaller (auto-install anti-freeze) akan dibina pada Fasa 6.
@@ -50,7 +52,7 @@ Tema UI       : Dwi-Tema (Dark Midnight Lalai & Soft Day, Tukar di Tetapan)
   * isMinifyEnabled = true dan isShrinkResources = true aktif pada build release (dimuktamadkan bersama build-apk.yml pada Fasa 7).
 
 ------------------------------------------------------------
-2. STRUKTUR DIREKTORI SEMASA (FASA 2)
+2. STRUKTUR DIREKTORI SEMASA (FASA 3)
 ------------------------------------------------------------
 QuranMY/
 ├── .gitignore
@@ -65,7 +67,7 @@ QuranMY/
     ├── proguard-rules.pro
     └── src/main/
         ├── AndroidManifest.xml
-        ├── assets/                  (dijana oleh scripts/fetch_quran_assets.py)
+        ├── assets/
         │   ├── quran_data.json.gz
         │   └── fonts/uthmanic_hafs.ttf
         ├── java/com/muzrc/quranmy/
@@ -74,6 +76,7 @@ QuranMY/
         │   ├── data/
         │   │   ├── QuranPrefs.kt
         │   │   ├── QuranRepository.kt
+        │   │   ├── ReadingProgressManager.kt
         │   │   └── SurahCatalog.kt
         │   ├── model/
         │   │   └── QuranModels.kt
@@ -86,7 +89,7 @@ QuranMY/
         │   └── util/
         │       └── QuranFontHelper.kt
         └── res/
-            ├── drawable/ (35 fail vektor & bentuk UI)
+            ├── drawable/ (40 fail vektor & bentuk UI)
             ├── layout/
             │   ├── activity_main.xml
             │   ├── activity_reader.xml
@@ -108,46 +111,40 @@ QuranMY/
 ------------------------------------------------------------
 [SUDAH DILAKSANAKAN]
 - FASA 1 (SELESAI): Rangka projek Android QuranMY (Kotlin + XML View ringan), Dwi-Tema, katalog lengkap 114 Surah (6,236 ayat) & 30 Juzuk, UI penuh 5 bahagian, asas profil berasingan Dewasa/Kanak-Kanak, dan handoff.txt.
-- FASA 2 (DIJANA DALAM ZIP): Skrip penjana aset luar talian sahih (scripts/fetch_quran_assets.py untuk Al-Quran Cloud Rasm Uthmani + Terjemahan Basmeih + Transliterasi Rumi dalam assets/quran_data.json.gz + font KFGQPC Uthmanic Script HAFS), QuranRepository.kt (enjin offline + cache + sandaran API), QuranFontHelper.kt, Skrin Bacaan penuh ReaderActivity.kt & AyahAdapter.kt (Bismillah, suis Rumi On/Off, A-/A+ font, Set Terakhir Dibaca, Penanda Ayat, Salin Ayat, navigasi Surah Sebelum/Seterusnya), Penanda Ayat mengikut profil (AyahBookmarkAdapter.kt), Carian Ayat penuh latar belakang (AyahSearchAdapter.kt), integrasi penuh MainActivity.kt, dan kemaskini handoff.txt.
+- FASA 2 (SELESAI): Skrip penjana aset luar talian sahih (scripts/fetch_quran_assets.py), enjin QuranRepository.kt, QuranFontHelper.kt, Skrin Bacaan penuh ReaderActivity.kt & AyahAdapter.kt, Penanda Ayat mengikut profil, dan Carian Ayat penuh latar belakang.
+- FASA 3 (DIJANA DALAM ZIP): Enjin kemajuan bacaan & streak harian berasingan mengikut profil (ReadingProgressManager.kt dengan simpanan julat padat), tanda semak per ayat (`✓`) & highlight kad dibaca, dialog Auto-Tanda 1–X (melalui ikon bendera atau tekan lama kad ayat), bar kemajuan dinamik di Skrin Utama, setiap Kad Surah (nisbah X/Y & lencana "✓ Selesai"), dan bawah header Skrin Bacaan (dengan menu Tanda Semua / Reset Surah), statistik Koleksi lengkap + Reset Profil dengan pengesahan, pembetulan sintaks escape Kotlin pada QuranRepository.kt & ReaderActivity.kt, serta kemaskini handoff.txt.
 
 [SEDANG DILAKSANAKAN]
-- Ekstrak QuranMY_Fasa2.zip di Termux, jalankan `python3 scripts/fetch_quran_assets.py` untuk menjana data offline 114 surah & font Uthmanic Hafs ke dalam `app/src/main/assets/`, kemudian push ke repositori GitHub MuzRC/QuranMY.
+- Ekstrak QuranMY_Fasa3.zip di Termux dan push ke repositori GitHub MuzRC/QuranMY.
 
 [DALAM PERANCANGAN]
-- FASA 3: Penanda ayat sudah dibaca (tanda semak per ayat & auto-tanda 1..X), bar kemajuan dinamik di Skrin Utama/Surah/Bacaan, serta rekod streak harian berasingan antara Dewasa & Kanak-Kanak.
 - FASA 4: Enjin audio Qari (EveryAyah CDN — Alafasy, Al-Husary, Abdul Basit) dengan penstriman, muat turun & simpan luar talian ikut ayat, ulang ayat (loop 1x/3x/infiniti), dan kawalan kelajuan (0.75x/1.0x).
 - FASA 5: Kunci perlindungan Mod Kanak-Kanak (tekan lama / pilihan PIN 4-digit untuk kembali ke Mod Dewasa), lencana bintang surah selesai, dan notifikasi Peringatan Bacaan Harian (AlarmManager ringan).
 - FASA 6: Sistem In-App Updater lengkap (version.json GitHub MuzRC/QuranMY, ApkDownloadService ForegroundService + WakeLock/WifiLock untuk muat turun skrin padam, dan ApkInstaller auto-install anti-freeze).
 - FASA 7 (AKHIR): Jana workflow GitHub Actions (.github/workflows/build-apk.yml) lengkap dengan 5 Actions Secrets (termasuk semakan automatik aset offline), semakan akhir pengoptimuman R8, dan finalisasi handoff.txt.
 
 ------------------------------------------------------------
-4. REKOD PERUBAHAN STRUKTUR FAIL (FASA 2)
+4. REKOD PERUBAHAN STRUKTUR FAIL (FASA 3)
 ------------------------------------------------------------
 [DITAMBAH]
-- scripts/fetch_quran_assets.py
-- app/src/main/java/com/muzrc/quranmy/ReaderActivity.kt
-- app/src/main/java/com/muzrc/quranmy/data/QuranRepository.kt
-- app/src/main/java/com/muzrc/quranmy/util/QuranFontHelper.kt
-- app/src/main/java/com/muzrc/quranmy/ui/AyahAdapter.kt
-- app/src/main/java/com/muzrc/quranmy/ui/AyahBookmarkAdapter.kt
-- app/src/main/java/com/muzrc/quranmy/ui/AyahSearchAdapter.kt
-- app/src/main/res/layout/activity_reader.xml
-- app/src/main/res/layout/item_ayah_card.xml
-- app/src/main/res/layout/item_ayah_bookmark.xml
-- app/src/main/res/layout/item_ayah_search.xml
-- app/src/main/res/drawable/ic_arrow_back.xml
-- app/src/main/res/drawable/ic_bookmark_filled.xml
-- app/src/main/res/drawable/ic_copy.xml
-- app/src/main/res/drawable/ic_flag.xml
-- app/src/main/res/drawable/ic_chevron_left.xml
-- app/src/main/res/drawable/ic_chevron_right.xml
+- app/src/main/java/com/muzrc/quranmy/data/ReadingProgressManager.kt
+- app/src/main/res/drawable/ic_check_outline.xml
+- app/src/main/res/drawable/ic_flame.xml
+- app/src/main/res/drawable/bg_card_read_dark.xml
+- app/src/main/res/drawable/bg_card_read_light.xml
+- app/src/main/res/drawable/bg_button_danger_outline.xml
 
 [DIUBAH]
-- app/src/main/AndroidManifest.xml
 - app/src/main/java/com/muzrc/quranmy/MainActivity.kt
-- app/src/main/java/com/muzrc/quranmy/data/QuranPrefs.kt
-- app/src/main/java/com/muzrc/quranmy/model/QuranModels.kt
+- app/src/main/java/com/muzrc/quranmy/ReaderActivity.kt
+- app/src/main/java/com/muzrc/quranmy/data/QuranRepository.kt
+- app/src/main/java/com/muzrc/quranmy/ui/AyahAdapter.kt
+- app/src/main/java/com/muzrc/quranmy/ui/SurahAdapter.kt
 - app/src/main/res/layout/activity_main.xml
+- app/src/main/res/layout/activity_reader.xml
+- app/src/main/res/layout/item_ayah_card.xml
+- app/src/main/res/layout/item_surah_card.xml
+- app/src/main/res/values/colors.xml
 - app/src/main/res/values/strings.xml
 - handoff.txt
 

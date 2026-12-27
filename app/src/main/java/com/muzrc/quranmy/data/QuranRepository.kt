@@ -24,6 +24,7 @@ object QuranRepository {
 
     private const val ASSET_BUNDLE_NAME = "quran_data.json.gz"
     private const val CACHE_DIR_NAME = "quran_cache"
+    private val AYAH_REF_REGEX = Regex("^(\\d{1,3})\\s*[:\\-]\\s*(\\d{1,3})$")
 
     @Volatile
     private var bundledSurahsMap: Map<Int, List<AyahItem>>? = null
@@ -38,22 +39,14 @@ object QuranRepository {
         return bundledSurahsMap != null
     }
 
-    /**
-     * Memuatkan semua ayat bagi satu surah:
-     * 1. Utama: Fail luar talian mampat dalam assets/quran_data.json.gz (100% offline).
-     * 2. Kedua: Fail cache tempatan dalam filesDir/quran_cache/surah_X.json.
-     * 3. Sandaran: Muat turun daripada Al-Quran Cloud API (sekali sahaja, kemudian disimpan ke cache).
-     */
     fun loadSurah(context: Context, surahNumber: Int): SurahLoadResult {
         val safeSurah = surahNumber.coerceIn(1, 114)
 
-        // 1. Semak bundel aset luar talian
         ensureAssetBundleLoaded(context)
         bundledSurahsMap?.get(safeSurah)?.let { list ->
             return SurahLoadResult(list, DataSource.OFFLINE_ASSET)
         }
 
-        // 2. Semak fail cache tempatan
         val cacheFile = getSurahCacheFile(context, safeSurah)
         if (cacheFile.exists() && cacheFile.length() > 10L) {
             try {
@@ -66,26 +59,18 @@ object QuranRepository {
             }
         }
 
-        // 3. Sandaran API langsung (simpan terus ke cache tempatan untuk kegunaan offline seterusnya)
         val fetched = fetchSurahFromApi(safeSurah)
         saveSurahToCache(cacheFile, fetched)
         return SurahLoadResult(fetched, DataSource.LOCAL_CACHE)
     }
 
-    /**
-     * Carian ayat pantas merentasi keseluruhan 6,236 ayat (jika aset offline tersedia)
-     * atau merentasi surah yang sudah di-cache.
-     * Menyokong format rujukan seperti "2:255", "18:10" atau kata kunci Melayu / Rumi / Arab.
-     */
     fun searchAyahs(context: Context, rawQuery: String, limit: Int = 60): List<AyahSearchResult> {
         val query = rawQuery.trim()
         if (query.length < 2) return emptyList()
 
         ensureAssetBundleLoaded(context)
 
-        // Semak format rujukan terus seperti "2:255" atau "18 10"
-        val refRegex = Regex("^(\d{1,3})\s*[:\-]\s*(\d{1,3})$")
-        val refMatch = refRegex.matchEntire(query)
+        val refMatch = AYAH_REF_REGEX.matchEntire(query)
         if (refMatch != null) {
             val sNum = refMatch.groupValues[1].toIntOrNull() ?: 0
             val aNum = refMatch.groupValues[2].toIntOrNull() ?: 0
@@ -286,8 +271,8 @@ object QuranRepository {
                         ayahNumber = ayahNum,
                         juzukNumber = juzNum,
                         arabicText = arText,
-                        rumiText = ruObj.optString("text", "").replace("﻿", "").trim(),
-                        malayTranslation = msObj.optString("text", "").replace("﻿", "").trim()
+                        rumiText = ruObj.optString("text", "").replace("\uFEFF", "").trim(),
+                        malayTranslation = msObj.optString("text", "").replace("\uFEFF", "").trim()
                     )
                 )
             }
@@ -302,7 +287,7 @@ object QuranRepository {
         ayahNumber: Int,
         rawText: String
     ): String {
-        val cleaned = rawText.replace("﻿", "").trim()
+        val cleaned = rawText.replace("\uFEFF", "").trim()
         if (surahNumber == 1 || surahNumber == 9 || ayahNumber != 1) return cleaned
         val knownPrefixes = listOf(
             "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",

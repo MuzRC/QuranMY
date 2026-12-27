@@ -21,19 +21,19 @@ class SurahAdapter(
 
     private var items: List<SurahInfo> = emptyList()
     private var pinnedSet: Set<Int> = emptySet()
-    private var progressProvider: (Int) -> Int = { 0 }
+    private var readCountProvider: (Int) -> Int = { 0 }
     private var isDarkTheme: Boolean = true
 
     fun submitData(
         newItems: List<SurahInfo>,
         pinned: Set<Int>,
         darkTheme: Boolean,
-        surahProgressProvider: (Int) -> Int
+        surahReadCountProvider: (Int) -> Int
     ) {
         items = newItems
         pinnedSet = pinned
         isDarkTheme = darkTheme
-        progressProvider = surahProgressProvider
+        readCountProvider = surahReadCountProvider
         notifyDataSetChanged()
     }
 
@@ -51,10 +51,12 @@ class SurahAdapter(
 
     inner class SurahViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val cardRoot: View = itemView.findViewById(R.id.cardSurahRoot)
+        private val ivStarBg: ImageView = itemView.findViewById(R.id.ivSurahStarBg)
         private val tvNumber: TextView = itemView.findViewById(R.id.tvSurahNumber)
         private val tvName: TextView = itemView.findViewById(R.id.tvSurahName)
         private val tvMeta: TextView = itemView.findViewById(R.id.tvSurahMeta)
         private val tvMeaning: TextView = itemView.findViewById(R.id.tvSurahMeaning)
+        private val tvProgressBadge: TextView = itemView.findViewById(R.id.tvSurahProgressBadge)
         private val btnPlay: ImageView = itemView.findViewById(R.id.btnSurahPlay)
         private val btnPin: ImageView = itemView.findViewById(R.id.btnSurahPin)
         private val progressSurah: ProgressBar = itemView.findViewById(R.id.progressSurah)
@@ -62,10 +64,17 @@ class SurahAdapter(
         fun bind(surah: SurahInfo) {
             val ctx = itemView.context
             val isPinned = pinnedSet.contains(surah.number)
-            val pct = progressProvider(surah.number)
+            val readCount = readCountProvider(surah.number).coerceIn(0, surah.ayahCount)
+            val pct = if (surah.ayahCount > 0) ((readCount * 100) / surah.ayahCount).coerceIn(0, 100) else 0
+            val isCompleted = readCount >= surah.ayahCount && surah.ayahCount > 0
 
             cardRoot.setBackgroundResource(
-                if (isDarkTheme) R.drawable.bg_card_dark else R.drawable.bg_card_light
+                when {
+                    isCompleted && isDarkTheme -> R.drawable.bg_card_read_dark
+                    isCompleted && !isDarkTheme -> R.drawable.bg_card_read_light
+                    isDarkTheme -> R.drawable.bg_card_dark
+                    else -> R.drawable.bg_card_light
+                }
             )
 
             val primaryColor = ContextCompat.getColor(
@@ -83,9 +92,16 @@ class SurahAdapter(
             val accentGold = ContextCompat.getColor(
                 ctx, if (isDarkTheme) R.color.dark_accent_gold else R.color.light_accent_gold
             )
+            val greenColor = ContextCompat.getColor(ctx, R.color.success_green)
 
             tvNumber.text = surah.number.toString()
-            tvNumber.setTextColor(accentGold)
+            if (isCompleted) {
+                tvNumber.setTextColor(greenColor)
+                ImageViewCompat.setImageTintList(ivStarBg, ColorStateList.valueOf(greenColor))
+            } else {
+                tvNumber.setTextColor(accentGold)
+                ImageViewCompat.setImageTintList(ivStarBg, null)
+            }
 
             tvName.text = "${surah.number} • ${surah.rumiName} (${surah.arabicName})"
             tvName.setTextColor(primaryColor)
@@ -95,6 +111,22 @@ class SurahAdapter(
 
             tvMeaning.text = surah.malayMeaning
             tvMeaning.setTextColor(mutedColor)
+
+            when {
+                isCompleted -> {
+                    tvProgressBadge.visibility = View.VISIBLE
+                    tvProgressBadge.setText(R.string.surah_progress_done)
+                    tvProgressBadge.setTextColor(greenColor)
+                }
+                readCount > 0 -> {
+                    tvProgressBadge.visibility = View.VISIBLE
+                    tvProgressBadge.text = ctx.getString(R.string.surah_progress_ratio, readCount, surah.ayahCount)
+                    tvProgressBadge.setTextColor(accentTeal)
+                }
+                else -> {
+                    tvProgressBadge.visibility = View.GONE
+                }
+            }
 
             ImageViewCompat.setImageTintList(btnPlay, ColorStateList.valueOf(accentTeal))
 
@@ -107,7 +139,7 @@ class SurahAdapter(
             }
 
             progressSurah.progress = pct
-            progressSurah.visibility = if (pct > 0) View.VISIBLE else View.GONE
+            progressSurah.visibility = if (readCount > 0) View.VISIBLE else View.GONE
 
             cardRoot.setOnClickListener { onSurahClick(surah) }
             btnPlay.setOnClickListener { onPlayClick(surah) }

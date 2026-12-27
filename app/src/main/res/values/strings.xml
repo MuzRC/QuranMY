@@ -8,10 +8,13 @@
     <string name="mode_kids">Kanak-Kanak</string>
     <string name="kids_banner_text">Mod Kanak-Kanak Aktif — Surah Al-Fatihah &amp; Juz Amma diutamakan</string>
 
-    <!-- Kad Terakhir Dibaca -->
+    <!-- Kad Terakhir Dibaca & Streak (Fasa 3) -->
     <string name="last_read_label">Terakhir Dibaca:</string>
     <string name="btn_continue_reading">Sambung Baca</string>
-    <string name="progress_overall_format">%1$d / 6,236 ayat • %2$.1f%%</string>
+    <string name="progress_overall_format">%1$d / 6,236 ayat • %2$.1f%% • %3$d/114 surah</string>
+    <string name="streak_active_format">Streak: %1$d hari berturut-turut</string>
+    <string name="streak_zero_label">Mula baca hari ini</string>
+    <string name="today_read_format">Hari ini: %1$d ayat</string>
 
     <!-- Tab Tengah -->
     <string name="tab_surah">Surah</string>
@@ -42,11 +45,13 @@
     <string name="search_prompt_title">Carian Ayat Al-Quran</string>
     <string name="search_prompt_desc">Taip sekurang-kurangnya 2 aksara atau rujukan surah:ayat seperti 18:10 atau 2:255.</string>
     <string name="surah_meta_format">%1$d Ayat • %2$s</string>
+    <string name="surah_progress_ratio">%1$d/%2$d ayat</string>
+    <string name="surah_progress_done">✓ Selesai</string>
     <string name="juzuk_title_format">Juzuk %1$d • %2$s</string>
     <string name="juzuk_start_format">Bermula di %1$s</string>
     <string name="badge_reference_footer">Teks Rujukan Rasm Uthmani • Terjemahan Basmeih</string>
 
-    <!-- Skrin Bacaan (Fasa 2) -->
+    <!-- Skrin Bacaan & Kemajuan Ayat (Fasa 2 & 3) -->
     <string name="reader_bismillah">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</string>
     <string name="reader_rumi_on">Rumi: ON</string>
     <string name="reader_rumi_off">Rumi: OFF</string>
@@ -58,6 +63,10 @@
     <string name="reader_prev_surah">Sebelum</string>
     <string name="reader_next_surah">Seterusnya</string>
     <string name="reader_juzuk_badge">Juzuk %1$d</string>
+    <string name="reader_read_tag">Dibaca</string>
+    <string name="reader_surah_progress_format">Dibaca: %1$d / %2$d ayat (%3$d%%)</string>
+    <string name="reader_surah_progress_done">✓ Surah ini selesai dibaca (%1$d / %2$d ayat)</string>
+    <string name="reader_btn_progress_menu">Tanda / Reset</string>
     <string name="reader_last_read_saved">Disimpan sebagai Terakhir Dibaca (%1$s : %2$d).</string>
     <string name="reader_bookmark_added">Penanda ayat %1$s : %2$d disimpan.</string>
     <string name="reader_bookmark_removed">Penanda ayat %1$s : %2$d dibuang.</string>
@@ -65,17 +74,40 @@
     <string name="reader_offline_badge">Data Luar Talian (Offline)</string>
     <string name="reader_cached_badge">Cache Tempatan</string>
 
+    <!-- Dialog Auto-Tanda & Reset Surah (Fasa 3) -->
+    <string name="dialog_automark_title">Tanda Ayat Sudah Dibaca?</string>
+    <string name="dialog_automark_msg">Surah %1$s Ayat %2$d disimpan sebagai Terakhir Dibaca.\n\nMahu tandakan ayat 1 hingga %2$d sebagai sudah dibaca sekali?</string>
+    <string name="dialog_automark_yes">Ya, Tanda 1–%1$d</string>
+    <string name="dialog_automark_no">Simpan Penanda Sahaja</string>
+    <string name="dialog_surah_progress_title">Kemajuan Surah %1$s</string>
+    <string name="dialog_surah_mark_all">Tanda Semua Ayat Sudah Dibaca</string>
+    <string name="dialog_surah_reset">Reset Kemajuan Surah Ini</string>
+    <string name="dialog_cancel">Batal</string>
+    <string name="msg_ayah_marked_read">Ayat %1$d ditanda sudah dibaca.</string>
+    <string name="msg_ayah_unmarked_read">Tanda dibaca ayat %1$d dibuang.</string>
+    <string name="msg_range_marked">Ayat 1–%1$d ditanda sudah dibaca (%2$d ayat baharu).</string>
+    <string name="msg_surah_completed">Alhamdulillah! Surah %1$s selesai dibaca 100%%.</string>
+    <string name="msg_surah_reset_done">Kemajuan bacaan Surah %1$s telah direset.</string>
+
     <!-- Audio Hub -->
     <string name="audio_hub_title">Audio Bacaan Qari</string>
     <string name="audio_hub_desc">Pilih Qari pilihan anda. Enjin penstriman &amp; muat turun audio luar talian ikut ayat (EveryAyah CDN) akan diaktifkan sepenuhnya pada Fasa 4.</string>
     <string name="audio_active_label">Qari Aktif</string>
 
-    <!-- Koleksi -->
+    <!-- Koleksi (Fasa 3) -->
     <string name="collection_title">Koleksi &amp; Kemajuan Bacaan</string>
     <string name="collection_profile_format">Profil Aktif: Mod %1$s</string>
     <string name="collection_pinned_count">%1$d Surah Disemat • %2$d Penanda Ayat</string>
-    <string name="collection_read_count">%1$d / 6,236 Ayat Selesai</string>
+    <string name="collection_read_count">%1$d / 6,236 Ayat Selesai (%2$.1f%%)</string>
+    <string name="collection_surah_done_count">%1$d / 114 Surah Selesai 100%%</string>
+    <string name="collection_streak_stat">Streak Semasa: %1$d hari • Rekod Terbaik: %2$d hari</string>
+    <string name="collection_today_stat">Bacaan Hari Ini: %1$d ayat</string>
     <string name="collection_btn_open_pinned">Buka Senarai Penanda</string>
+    <string name="collection_btn_reset_profile">Reset Kemajuan Profil Ini</string>
+    <string name="dialog_reset_profile_title">Reset Kemajuan Bacaan?</string>
+    <string name="dialog_reset_profile_msg">Semua tanda ayat sudah dibaca dan streak untuk profil Mod %1$s akan dipadam. Profil lain tidak akan terjejas.\n\nTeruskan?</string>
+    <string name="dialog_reset_confirm">Ya, Reset Semua</string>
+    <string name="msg_profile_reset_done">Kemajuan bacaan profil Mod %1$s telah direset.</string>
 
     <!-- Tetapan -->
     <string name="settings_title">Tetapan QuranMY</string>

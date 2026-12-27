@@ -16,12 +16,15 @@ import com.muzrc.quranmy.model.AyahItem
 
 class AyahAdapter(
     private val arabicTypeface: Typeface,
+    private val onReadToggleClick: (AyahItem) -> Unit,
     private val onBookmarkClick: (AyahItem) -> Unit,
     private val onSetLastReadClick: (AyahItem) -> Unit,
-    private val onCopyClick: (AyahItem) -> Unit
+    private val onCopyClick: (AyahItem) -> Unit,
+    private val onCardLongClick: (AyahItem) -> Unit
 ) : RecyclerView.Adapter<AyahAdapter.AyahViewHolder>() {
 
     private var items: List<AyahItem> = emptyList()
+    private var readAyahNumbers: Set<Int> = emptySet()
     private var bookmarkedKeys: Set<String> = emptySet()
     private var lastReadKey: String = ""
     private var isDarkTheme: Boolean = true
@@ -31,6 +34,7 @@ class AyahAdapter(
 
     fun submitData(
         newItems: List<AyahItem>,
+        readAyahs: Set<Int>,
         bookmarks: Set<String>,
         currentLastReadKey: String,
         darkTheme: Boolean,
@@ -39,6 +43,7 @@ class AyahAdapter(
         fontSp: Int
     ) {
         items = newItems
+        readAyahNumbers = readAyahs
         bookmarkedKeys = bookmarks
         lastReadKey = currentLastReadKey
         isDarkTheme = darkTheme
@@ -49,6 +54,7 @@ class AyahAdapter(
     }
 
     fun updateDisplaySettings(
+        readAyahs: Set<Int>,
         bookmarks: Set<String>,
         currentLastReadKey: String,
         darkTheme: Boolean,
@@ -56,6 +62,7 @@ class AyahAdapter(
         rumiVisible: Boolean,
         fontSp: Int
     ) {
+        readAyahNumbers = readAyahs
         bookmarkedKeys = bookmarks
         lastReadKey = currentLastReadKey
         isDarkTheme = darkTheme
@@ -81,6 +88,8 @@ class AyahAdapter(
         private val cardRoot: View = itemView.findViewById(R.id.cardAyahRoot)
         private val tvBadge: TextView = itemView.findViewById(R.id.tvAyahBadge)
         private val tvJuzuk: TextView = itemView.findViewById(R.id.tvAyahJuzuk)
+        private val tvReadTag: TextView = itemView.findViewById(R.id.tvAyahReadTag)
+        private val btnReadCheck: ImageView = itemView.findViewById(R.id.btnAyahReadCheck)
         private val btnLastRead: ImageView = itemView.findViewById(R.id.btnAyahLastRead)
         private val btnBookmark: ImageView = itemView.findViewById(R.id.btnAyahBookmark)
         private val btnCopy: ImageView = itemView.findViewById(R.id.btnAyahCopy)
@@ -91,11 +100,17 @@ class AyahAdapter(
         fun bind(ayah: AyahItem) {
             val ctx = itemView.context
             val key = "${ayah.surahNumber}:${ayah.ayahNumber}"
+            val isRead = readAyahNumbers.contains(ayah.ayahNumber)
             val isBookmarked = bookmarkedKeys.contains(key)
             val isLastRead = key == lastReadKey
 
             cardRoot.setBackgroundResource(
-                if (isDarkTheme) R.drawable.bg_card_dark else R.drawable.bg_card_light
+                when {
+                    isRead && isDarkTheme -> R.drawable.bg_card_read_dark
+                    isRead && !isDarkTheme -> R.drawable.bg_card_read_light
+                    isDarkTheme -> R.drawable.bg_card_dark
+                    else -> R.drawable.bg_card_light
+                }
             )
             tvBadge.setBackgroundResource(
                 if (isDarkTheme) R.drawable.bg_pill_dark else R.drawable.bg_pill_light
@@ -116,12 +131,24 @@ class AyahAdapter(
             val accentGold = ContextCompat.getColor(
                 ctx, if (isDarkTheme) R.color.dark_accent_gold else R.color.light_accent_gold
             )
+            val greenColor = ContextCompat.getColor(ctx, R.color.success_green)
 
             tvBadge.text = key
-            tvBadge.setTextColor(accentGold)
+            tvBadge.setTextColor(if (isRead) greenColor else accentGold)
 
             tvJuzuk.text = ctx.getString(R.string.reader_juzuk_badge, ayah.juzukNumber)
             tvJuzuk.setTextColor(mutedColor)
+
+            tvReadTag.visibility = if (isRead) View.VISIBLE else View.GONE
+            tvReadTag.setTextColor(greenColor)
+
+            if (isRead) {
+                btnReadCheck.setImageResource(R.drawable.ic_check_circle)
+                ImageViewCompat.setImageTintList(btnReadCheck, ColorStateList.valueOf(greenColor))
+            } else {
+                btnReadCheck.setImageResource(R.drawable.ic_check_outline)
+                ImageViewCompat.setImageTintList(btnReadCheck, ColorStateList.valueOf(mutedColor))
+            }
 
             val effectiveSp = if (isKidsMode) (arabicFontSp + 4).coerceAtMost(46) else arabicFontSp
             tvArabic.typeface = arabicTypeface
@@ -157,9 +184,14 @@ class AyahAdapter(
 
             ImageViewCompat.setImageTintList(btnCopy, ColorStateList.valueOf(mutedColor))
 
+            btnReadCheck.setOnClickListener { onReadToggleClick(ayah) }
             btnBookmark.setOnClickListener { onBookmarkClick(ayah) }
             btnLastRead.setOnClickListener { onSetLastReadClick(ayah) }
             btnCopy.setOnClickListener { onCopyClick(ayah) }
+            cardRoot.setOnLongClickListener {
+                onCardLongClick(ayah)
+                true
+            }
         }
     }
 }

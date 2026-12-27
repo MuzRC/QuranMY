@@ -9,8 +9,10 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -21,6 +23,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.muzrc.quranmy.data.QuranPrefs
 import com.muzrc.quranmy.data.QuranRepository
+import com.muzrc.quranmy.data.ReadingProgressManager
 import com.muzrc.quranmy.data.SurahCatalog
 import com.muzrc.quranmy.model.AyahItem
 import com.muzrc.quranmy.ui.AyahAdapter
@@ -30,6 +33,7 @@ import java.util.concurrent.Executors
 class ReaderActivity : AppCompatActivity() {
 
     private lateinit var prefs: QuranPrefs
+    private lateinit var progressManager: ReadingProgressManager
     private lateinit var ayahAdapter: AyahAdapter
     private lateinit var layoutManager: LinearLayoutManager
     private val ioExecutor = Executors.newSingleThreadExecutor()
@@ -46,6 +50,9 @@ class ReaderActivity : AppCompatActivity() {
     private lateinit var btnToggleRumi: TextView
     private lateinit var btnReaderFontMinus: TextView
     private lateinit var btnReaderFontPlus: TextView
+    private lateinit var tvReaderProgressText: TextView
+    private lateinit var btnReaderProgressActions: TextView
+    private lateinit var progressReaderSurah: ProgressBar
     private lateinit var dividerReaderTop: View
     private lateinit var layoutBismillah: LinearLayout
     private lateinit var tvBismillah: TextView
@@ -72,6 +79,7 @@ class ReaderActivity : AppCompatActivity() {
         setContentView(R.layout.activity_reader)
 
         prefs = QuranPrefs(this)
+        progressManager = ReadingProgressManager(this)
         currentSurahNumber = intent.getIntExtra(EXTRA_SURAH_NUMBER, 1).coerceIn(1, 114)
         pendingTargetAyah = intent.getIntExtra(EXTRA_TARGET_AYAH, 1).coerceAtLeast(1)
 
@@ -96,6 +104,9 @@ class ReaderActivity : AppCompatActivity() {
         btnToggleRumi = findViewById(R.id.btnToggleRumi)
         btnReaderFontMinus = findViewById(R.id.btnReaderFontMinus)
         btnReaderFontPlus = findViewById(R.id.btnReaderFontPlus)
+        tvReaderProgressText = findViewById(R.id.tvReaderProgressText)
+        btnReaderProgressActions = findViewById(R.id.btnReaderProgressActions)
+        progressReaderSurah = findViewById(R.id.progressReaderSurah)
         dividerReaderTop = findViewById(R.id.dividerReaderTop)
         layoutBismillah = findViewById(R.id.layoutBismillah)
         tvBismillah = findViewById(R.id.tvBismillah)
@@ -134,9 +145,11 @@ class ReaderActivity : AppCompatActivity() {
 
         ayahAdapter = AyahAdapter(
             arabicTypeface = arabicTf,
+            onReadToggleClick = { ayah -> handleToggleAyahRead(ayah) },
             onBookmarkClick = { ayah -> handleBookmarkToggle(ayah) },
-            onSetLastReadClick = { ayah -> handleSetLastRead(ayah) },
-            onCopyClick = { ayah -> handleCopyAyah(ayah) }
+            onSetLastReadClick = { ayah -> handleSetLastReadWithAutoMark(ayah) },
+            onCopyClick = { ayah -> handleCopyAyah(ayah) },
+            onCardLongClick = { ayah -> handleSetLastReadWithAutoMark(ayah) }
         )
         rvAyahs.adapter = ayahAdapter
     }
@@ -158,6 +171,10 @@ class ReaderActivity : AppCompatActivity() {
         btnReaderFontPlus.setOnClickListener {
             prefs.arabicFontSizeSp = prefs.arabicFontSizeSp + 2
             refreshAdapterDisplay()
+        }
+
+        btnReaderProgressActions.setOnClickListener {
+            showSurahProgressActionsDialog()
         }
 
         btnReaderRetry.setOnClickListener { loadCurrentSurah() }
@@ -184,7 +201,6 @@ class ReaderActivity : AppCompatActivity() {
         tvReaderSurahTitle.text = "${surahInfo.number} • ${surahInfo.rumiName} (${surahInfo.arabicName})"
         tvReaderSurahSub.text = "${surahInfo.malayMeaning} • ${surahInfo.ayahCount} Ayat • ${surahInfo.revelationType}"
 
-        // Papar Bismillah kecuali Surah Al-Fatihah (1) dan At-Taubah (9)
         layoutBismillah.visibility = if (currentSurahNumber != 1 && currentSurahNumber != 9) {
             View.VISIBLE
         } else {
@@ -197,6 +213,7 @@ class ReaderActivity : AppCompatActivity() {
         btnNextSurah.alpha = if (currentSurahNumber < 114) 1.0f else 0.4f
 
         prefs.setLastRead(currentSurahNumber, pendingTargetAyah.coerceAtMost(surahInfo.ayahCount))
+        refreshSurahProgressBar()
 
         rvAyahs.visibility = View.GONE
         layoutReaderError.visibility = View.GONE
@@ -225,6 +242,7 @@ class ReaderActivity : AppCompatActivity() {
 
                     ayahAdapter.submitData(
                         newItems = currentAyahList,
+                        readAyahs = progressManager.getReadAyahs(prefs.isKidsMode, currentSurahNumber),
                         bookmarks = prefs.getBookmarkedAyahKeys(),
                         currentLastReadKey = "${prefs.getLastReadSurah()}:${prefs.getLastReadAyah()}",
                         darkTheme = prefs.isDarkTheme,
@@ -249,6 +267,154 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
+    private fun handleToggleAyahRead(ayah: AyahItem) {
+        val isKids = prefs.isKidsMode
+        val wasCompleted = progressManager.isSurahCompleted(isKids, ayah.surahNumber)
+        val nowRead = progressManager.toggleAyahRead(isKids, ayah.surahNumber, ayah.ayahNumber)
+
+        if (nowRead) {
+            prefs.setLastRead(ayah.surahNumber, ayah.ayahNumber)
+        }
+
+        val nowCompleted = progressManager.isSurahCompleted(isKids, ayah.surahNumber)
+        val surahName = SurahCatalog.getSurahByNumber(ayah.surahNumber).rumiName
+
+        val message = when {
+            !wasCompleted && nowCompleted -> getString(R.string.msg_surah_completed, surahName)
+            nowRead -> getString(R.string.msg_ayah_marked_read, ayah.ayahNumber)
+            else -> getString(R.string.msg_ayah_unmarked_read, ayah.ayahNumber)
+        }
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+
+        refreshSurahProgressBar()
+        refreshAdapterDisplay()
+    }
+
+    private fun handleSetLastReadWithAutoMark(ayah: AyahItem) {
+        val isKids = prefs.isKidsMode
+        val surahName = SurahCatalog.getSurahByNumber(ayah.surahNumber).rumiName
+        prefs.setLastRead(ayah.surahNumber, ayah.ayahNumber)
+        refreshAdapterDisplay()
+
+        if (ayah.ayahNumber == 1) {
+            if (!progressManager.isRangeFullyRead(isKids, ayah.surahNumber, 1)) {
+                progressManager.markRangeAsRead(isKids, ayah.surahNumber, 1, 1)
+                refreshSurahProgressBar()
+                refreshAdapterDisplay()
+            }
+            Toast.makeText(
+                this,
+                getString(R.string.reader_last_read_saved, surahName, ayah.ayahNumber),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        if (progressManager.isRangeFullyRead(isKids, ayah.surahNumber, ayah.ayahNumber)) {
+            Toast.makeText(
+                this,
+                getString(R.string.reader_last_read_saved, surahName, ayah.ayahNumber),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_automark_title)
+            .setMessage(getString(R.string.dialog_automark_msg, surahName, ayah.ayahNumber))
+            .setPositiveButton(getString(R.string.dialog_automark_yes, ayah.ayahNumber)) { _, _ ->
+                val wasCompleted = progressManager.isSurahCompleted(isKids, ayah.surahNumber)
+                val added = progressManager.markRangeAsRead(isKids, ayah.surahNumber, 1, ayah.ayahNumber)
+                val nowCompleted = progressManager.isSurahCompleted(isKids, ayah.surahNumber)
+
+                val msg = if (!wasCompleted && nowCompleted) {
+                    getString(R.string.msg_surah_completed, surahName)
+                } else {
+                    getString(R.string.msg_range_marked, ayah.ayahNumber, added)
+                }
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                refreshSurahProgressBar()
+                refreshAdapterDisplay()
+            }
+            .setNegativeButton(R.string.dialog_automark_no) { _, _ ->
+                Toast.makeText(
+                    this,
+                    getString(R.string.reader_last_read_saved, surahName, ayah.ayahNumber),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            .show()
+    }
+
+    private fun showSurahProgressActionsDialog() {
+        val isKids = prefs.isKidsMode
+        val surahInfo = SurahCatalog.getSurahByNumber(currentSurahNumber)
+        val options = arrayOf(
+            getString(R.string.dialog_surah_mark_all),
+            getString(R.string.dialog_surah_reset)
+        )
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.dialog_surah_progress_title, surahInfo.rumiName))
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        progressManager.markEntireSurahRead(isKids, currentSurahNumber)
+                        prefs.setLastRead(currentSurahNumber, surahInfo.ayahCount)
+                        Toast.makeText(
+                            this,
+                            getString(R.string.msg_surah_completed, surahInfo.rumiName),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        refreshSurahProgressBar()
+                        refreshAdapterDisplay()
+                    }
+                    1 -> {
+                        progressManager.resetSurahProgress(isKids, currentSurahNumber)
+                        Toast.makeText(
+                            this,
+                            getString(R.string.msg_surah_reset_done, surahInfo.rumiName),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        refreshSurahProgressBar()
+                        refreshAdapterDisplay()
+                    }
+                }
+            }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
+    }
+
+    private fun refreshSurahProgressBar() {
+        val isKids = prefs.isKidsMode
+        val surahInfo = SurahCatalog.getSurahByNumber(currentSurahNumber)
+        val readCount = progressManager.getSurahReadCount(isKids, currentSurahNumber)
+        val pct = progressManager.getSurahProgressPercent(isKids, currentSurahNumber)
+        val isDone = readCount >= surahInfo.ayahCount && surahInfo.ayahCount > 0
+
+        progressReaderSurah.progress = pct
+        if (isDone) {
+            tvReaderProgressText.text = getString(
+                R.string.reader_surah_progress_done,
+                readCount,
+                surahInfo.ayahCount
+            )
+            tvReaderProgressText.setTextColor(ContextCompat.getColor(this, R.color.success_green))
+        } else {
+            tvReaderProgressText.text = getString(
+                R.string.reader_surah_progress_format,
+                readCount,
+                surahInfo.ayahCount,
+                pct
+            )
+            tvReaderProgressText.setTextColor(
+                ContextCompat.getColor(
+                    this,
+                    if (prefs.isDarkTheme) R.color.dark_text_secondary else R.color.light_text_secondary
+                )
+            )
+        }
+    }
+
     private fun handleBookmarkToggle(ayah: AyahItem) {
         val surahName = SurahCatalog.getSurahByNumber(ayah.surahNumber).rumiName
         val added = prefs.toggleAyahBookmark(
@@ -266,33 +432,17 @@ class ReaderActivity : AppCompatActivity() {
         refreshAdapterDisplay()
     }
 
-    private fun handleSetLastRead(ayah: AyahItem) {
-        val surahName = SurahCatalog.getSurahByNumber(ayah.surahNumber).rumiName
-        prefs.setLastRead(ayah.surahNumber, ayah.ayahNumber)
-        Toast.makeText(
-            this,
-            getString(R.string.reader_last_read_saved, surahName, ayah.ayahNumber),
-            Toast.LENGTH_SHORT
-        ).show()
-        refreshAdapterDisplay()
-    }
-
     private fun handleCopyAyah(ayah: AyahItem) {
         val surahName = SurahCatalog.getSurahByNumber(ayah.surahNumber).rumiName
         val textToCopy = buildString {
             append(ayah.arabicText)
-            append("
-
-")
+            append("\n\n")
             if (prefs.showRumi && ayah.rumiText.isNotBlank()) {
                 append(ayah.rumiText)
-                append("
-
-")
+                append("\n\n")
             }
             append(ayah.malayTranslation)
-            append("
-— Surah ")
+            append("\n— Surah ")
             append(surahName)
             append(" (")
             append(ayah.surahNumber)
@@ -311,6 +461,7 @@ class ReaderActivity : AppCompatActivity() {
 
     private fun refreshAdapterDisplay() {
         ayahAdapter.updateDisplaySettings(
+            readAyahs = progressManager.getReadAyahs(prefs.isKidsMode, currentSurahNumber),
             bookmarks = prefs.getBookmarkedAyahKeys(),
             currentLastReadKey = "${prefs.getLastReadSurah()}:${prefs.getLastReadAyah()}",
             darkTheme = prefs.isDarkTheme,
@@ -390,6 +541,9 @@ class ReaderActivity : AppCompatActivity() {
         btnReaderFontPlus.setBackgroundResource(pillRes)
         btnReaderFontPlus.setTextColor(primaryText)
 
+        btnReaderProgressActions.setBackgroundResource(pillRes)
+        btnReaderProgressActions.setTextColor(accentTeal)
+
         layoutBismillah.setBackgroundResource(heroRes)
         tvBismillah.setTextColor(accentGold)
 
@@ -413,6 +567,7 @@ class ReaderActivity : AppCompatActivity() {
         tvReaderSourceBadge.setTextColor(mutedText)
 
         refreshRumiToggleUi()
+        refreshSurahProgressBar()
     }
 
     companion object {

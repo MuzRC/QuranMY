@@ -15,6 +15,7 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
@@ -26,6 +27,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.muzrc.quranmy.data.QuranPrefs
 import com.muzrc.quranmy.data.QuranRepository
+import com.muzrc.quranmy.data.ReadingProgressManager
 import com.muzrc.quranmy.data.SurahCatalog
 import com.muzrc.quranmy.model.AyahBookmark
 import com.muzrc.quranmy.model.JuzukInfo
@@ -46,6 +48,7 @@ class MainActivity : AppCompatActivity() {
     private enum class SearchScope { AYAH, SURAH }
 
     private lateinit var prefs: QuranPrefs
+    private lateinit var progressManager: ReadingProgressManager
     private lateinit var surahAdapter: SurahAdapter
     private lateinit var juzukAdapter: JuzukAdapter
     private lateinit var ayahBookmarkAdapter: AyahBookmarkAdapter
@@ -76,13 +79,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var layoutCollection: ScrollView
     private lateinit var layoutSettings: ScrollView
 
-    // Hero Card & Tabs
+    // Hero Card & Streak
     private lateinit var cardLastRead: LinearLayout
     private lateinit var tvLastReadLabel: TextView
     private lateinit var tvLastReadTitle: TextView
     private lateinit var btnContinueReading: TextView
     private lateinit var progressOverall: ProgressBar
     private lateinit var tvOverallProgress: TextView
+    private lateinit var tvStreakLabel: TextView
+    private lateinit var tvTodayRead: TextView
     private lateinit var tvKidsBanner: TextView
 
     private lateinit var tabSurah: LinearLayout
@@ -99,7 +104,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var indTabSearch: View
     private lateinit var dividerTabBar: View
 
-    // Sub-Filters (Fasa 2)
+    // Sub-Filters
     private lateinit var layoutBookmarkFilter: LinearLayout
     private lateinit var btnFilterBookmarkAyah: TextView
     private lateinit var btnFilterBookmarkSurah: TextView
@@ -133,13 +138,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var ivCheckHusary: ImageView
     private lateinit var ivCheckAbdulBasit: ImageView
 
-    // Collection Views
+    // Collection Views (Fasa 3)
     private lateinit var tvCollectionTitle: TextView
     private lateinit var cardCollectionSummary: LinearLayout
     private lateinit var tvCollectionProfile: TextView
     private lateinit var tvCollectionPinnedStat: TextView
     private lateinit var tvCollectionReadStat: TextView
+    private lateinit var tvCollectionSurahDoneStat: TextView
+    private lateinit var progressCollectionOverall: ProgressBar
+    private lateinit var tvCollectionStreakStat: TextView
+    private lateinit var tvCollectionTodayStat: TextView
     private lateinit var btnOpenPinnedList: TextView
+    private lateinit var btnResetProfileProgress: TextView
 
     // Settings Views
     private lateinit var tvSettingsTitle: TextView
@@ -199,6 +209,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         prefs = QuranPrefs(this)
+        progressManager = ReadingProgressManager(this)
         bindViews()
         setupEdgeToEdge()
         setupAdapters()
@@ -212,9 +223,7 @@ class MainActivity : AppCompatActivity() {
         refreshHeroCard()
         refreshSettingsUi()
         refreshCollectionUi()
-        if (currentTab == FeedTab.BOOKMARK) {
-            refreshFeedListData()
-        }
+        refreshFeedListData()
     }
 
     override fun onDestroy() {
@@ -242,6 +251,8 @@ class MainActivity : AppCompatActivity() {
         btnContinueReading = findViewById(R.id.btnContinueReading)
         progressOverall = findViewById(R.id.progressOverall)
         tvOverallProgress = findViewById(R.id.tvOverallProgress)
+        tvStreakLabel = findViewById(R.id.tvStreakLabel)
+        tvTodayRead = findViewById(R.id.tvTodayRead)
         tvKidsBanner = findViewById(R.id.tvKidsBanner)
 
         tabSurah = findViewById(R.id.tabSurah)
@@ -294,7 +305,12 @@ class MainActivity : AppCompatActivity() {
         tvCollectionProfile = findViewById(R.id.tvCollectionProfile)
         tvCollectionPinnedStat = findViewById(R.id.tvCollectionPinnedStat)
         tvCollectionReadStat = findViewById(R.id.tvCollectionReadStat)
+        tvCollectionSurahDoneStat = findViewById(R.id.tvCollectionSurahDoneStat)
+        progressCollectionOverall = findViewById(R.id.progressCollectionOverall)
+        tvCollectionStreakStat = findViewById(R.id.tvCollectionStreakStat)
+        tvCollectionTodayStat = findViewById(R.id.tvCollectionTodayStat)
         btnOpenPinnedList = findViewById(R.id.btnOpenPinnedList)
+        btnResetProfileProgress = findViewById(R.id.btnResetProfileProgress)
 
         tvSettingsTitle = findViewById(R.id.tvSettingsTitle)
         tvSettingsSectionDisplay = findViewById(R.id.tvSettingsSectionDisplay)
@@ -406,7 +422,6 @@ class MainActivity : AppCompatActivity() {
             onOpenReader(prefs.getLastReadSurah(), prefs.getLastReadAyah())
         }
 
-        // Tab Tengah
         tabSurah.setOnClickListener {
             currentTab = FeedTab.SURAH
             refreshFeedTabAndList()
@@ -426,7 +441,6 @@ class MainActivity : AppCompatActivity() {
             etSearch.requestFocus()
         }
 
-        // Sub-Penapis Penanda
         btnFilterBookmarkAyah.setOnClickListener {
             currentBookmarkFilter = BookmarkFilter.AYAH
             refreshSubFilterPills()
@@ -438,7 +452,6 @@ class MainActivity : AppCompatActivity() {
             refreshFeedListData()
         }
 
-        // Sub-Penapis Carian
         btnScopeSearchAyah.setOnClickListener {
             currentSearchScope = SearchScope.AYAH
             refreshSubFilterPills()
@@ -450,7 +463,6 @@ class MainActivity : AppCompatActivity() {
             refreshFeedListData()
         }
 
-        // Carian dengan debounce ringan
         etSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -467,19 +479,20 @@ class MainActivity : AppCompatActivity() {
             etSearch.setText("")
         }
 
-        // Audio Hub Qari Selection
         cardQariAlafasy.setOnClickListener { selectQari("alafasy") }
         cardQariHusary.setOnClickListener { selectQari("husary") }
         cardQariAbdulBasit.setOnClickListener { selectQari("abdul_basit") }
 
-        // Koleksi
         btnOpenPinnedList.setOnClickListener {
             currentSection = BottomSection.HOME
             currentTab = FeedTab.BOOKMARK
             refreshAllUi()
         }
 
-        // Tetapan
+        btnResetProfileProgress.setOnClickListener {
+            showResetProfileDialog()
+        }
+
         switchKidsMode.setOnCheckedChangeListener { _, isChecked ->
             if (isUpdatingSwitches) return@setOnCheckedChangeListener
             prefs.isKidsMode = isChecked
@@ -511,7 +524,6 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, getString(R.string.msg_updater_phase6), Toast.LENGTH_LONG).show()
         }
 
-        // Bottom Navigation
         navHome.setOnClickListener {
             currentSection = BottomSection.HOME
             refreshAllUi()
@@ -535,14 +547,35 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun showResetProfileDialog() {
+        val isKids = prefs.isKidsMode
+        val modeName = getString(if (isKids) R.string.mode_kids else R.string.mode_adult)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_reset_profile_title)
+            .setMessage(getString(R.string.dialog_reset_profile_msg, modeName))
+            .setPositiveButton(R.string.dialog_reset_confirm) { _, _ ->
+                progressManager.resetProfileProgress(isKids)
+                Toast.makeText(
+                    this,
+                    getString(R.string.msg_profile_reset_done, modeName),
+                    Toast.LENGTH_SHORT
+                ).show()
+                refreshHeroCard()
+                refreshCollectionUi()
+                refreshFeedListData()
+            }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
+    }
+
     private fun updateVersionLabel() {
         val verName = try {
             @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.2"
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.3"
         } catch (_: Exception) {
-            "1.0.2"
+            "1.0.3"
         }
-        tvVersionInfo.text = "QuranMY v$verName • Fasa 2"
+        tvVersionInfo.text = "QuranMY v$verName • Fasa 3"
     }
 
     private fun scheduleSearchRefresh() {
@@ -646,19 +679,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshHeroCard() {
+        val isKids = prefs.isKidsMode
         val lastSurah = SurahCatalog.getSurahByNumber(prefs.getLastReadSurah())
         val lastAyah = prefs.getLastReadAyah()
-        val totalRead = prefs.getTotalReadAyahs()
+        val totalRead = progressManager.getTotalReadAyahs(isKids)
+        val completedSurahs = progressManager.getCompletedSurahCount(isKids)
         val pct = (totalRead * 100.0) / SurahCatalog.TOTAL_QURAN_AYAHS
+        val streak = progressManager.getCurrentStreak(isKids)
+        val todayCount = progressManager.getTodayReadCount(isKids)
 
         tvLastReadTitle.text = "Surah ${lastSurah.rumiName}, Ayat $lastAyah"
         progressOverall.progress = totalRead
         tvOverallProgress.text = String.format(
             Locale.US,
-            "%d / 6,236 ayat • %.1f%%",
+            "%d / 6,236 ayat • %.1f%% • %d/114 surah",
             totalRead,
-            pct
+            pct,
+            completedSurahs
         )
+        tvStreakLabel.text = if (streak > 0) {
+            getString(R.string.streak_active_format, streak)
+        } else {
+            getString(R.string.streak_zero_label)
+        }
+        tvTodayRead.text = getString(R.string.today_read_format, todayCount)
     }
 
     private fun refreshFeedTabAndList() {
@@ -726,8 +770,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshFeedListData() {
         val isDark = prefs.isDarkTheme
+        val isKids = prefs.isKidsMode
         val pinned = prefs.getPinnedSurahs()
-        val baseSurahs = SurahCatalog.getSurahsForMode(prefs.isKidsMode)
+        val baseSurahs = SurahCatalog.getSurahsForMode(isKids)
 
         when (currentTab) {
             FeedTab.JUZUK -> {
@@ -755,7 +800,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     val pinnedList = baseSurahs.filter { pinned.contains(it.number) }
                     surahAdapter.submitData(pinnedList, pinned, isDark) { num ->
-                        prefs.getSurahProgressPercent(num)
+                        progressManager.getSurahReadCount(isKids, num)
                     }
                     if (pinnedList.isEmpty()) {
                         showEmpty(R.string.empty_bookmark_title, R.string.empty_bookmark_desc)
@@ -790,11 +835,11 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 } else {
-                    renderFilteredSurahList(baseSurahs, pinned, isDark)
+                    renderFilteredSurahList(baseSurahs, pinned, isDark, isKids)
                 }
             }
             FeedTab.SURAH -> {
-                renderFilteredSurahList(baseSurahs, pinned, isDark)
+                renderFilteredSurahList(baseSurahs, pinned, isDark, isKids)
             }
         }
     }
@@ -802,7 +847,8 @@ class MainActivity : AppCompatActivity() {
     private fun renderFilteredSurahList(
         baseSurahs: List<SurahInfo>,
         pinned: Set<Int>,
-        isDark: Boolean
+        isDark: Boolean,
+        isKids: Boolean
     ) {
         if (rvMainList.adapter !== surahAdapter) {
             rvMainList.adapter = surahAdapter
@@ -820,7 +866,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         surahAdapter.submitData(filtered, pinned, isDark) { num ->
-            prefs.getSurahProgressPercent(num)
+            progressManager.getSurahReadCount(isKids, num)
         }
         if (filtered.isEmpty()) {
             showEmpty(R.string.empty_search_title, R.string.empty_search_desc)
@@ -849,17 +895,26 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshCollectionUi() {
-        val modeName = getString(if (prefs.isKidsMode) R.string.mode_kids else R.string.mode_adult)
+        val isKids = prefs.isKidsMode
+        val modeName = getString(if (isKids) R.string.mode_kids else R.string.mode_adult)
+        val totalRead = progressManager.getTotalReadAyahs(isKids)
+        val completedSurahs = progressManager.getCompletedSurahCount(isKids)
+        val pct = (totalRead * 100.0) / SurahCatalog.TOTAL_QURAN_AYAHS
+        val curStreak = progressManager.getCurrentStreak(isKids)
+        val bestStreak = progressManager.getBestStreak(isKids)
+        val todayCount = progressManager.getTodayReadCount(isKids)
+
         tvCollectionProfile.text = getString(R.string.collection_profile_format, modeName)
         tvCollectionPinnedStat.text = getString(
             R.string.collection_pinned_count,
             prefs.getPinnedSurahs().size,
             prefs.getAyahBookmarks().size
         )
-        tvCollectionReadStat.text = getString(
-            R.string.collection_read_count,
-            prefs.getTotalReadAyahs()
-        )
+        tvCollectionReadStat.text = getString(R.string.collection_read_count, totalRead, pct)
+        tvCollectionSurahDoneStat.text = getString(R.string.collection_surah_done_count, completedSurahs)
+        progressCollectionOverall.progress = totalRead
+        tvCollectionStreakStat.text = getString(R.string.collection_streak_stat, curStreak, bestStreak)
+        tvCollectionTodayStat.text = getString(R.string.collection_today_stat, todayCount)
     }
 
     private fun refreshSettingsUi() {
@@ -954,6 +1009,7 @@ class MainActivity : AppCompatActivity() {
         btnContinueReading.setBackgroundResource(btnOutlineRes)
         btnContinueReading.setTextColor(accentTeal)
         tvOverallProgress.setTextColor(secondaryText)
+        tvTodayRead.setTextColor(accentTeal)
 
         layoutSearchBar.setBackgroundResource(inputRes)
         ImageViewCompat.setImageTintList(ivSearchInputIcon, ColorStateList.valueOf(mutedText))
@@ -974,6 +1030,8 @@ class MainActivity : AppCompatActivity() {
         tvCollectionProfile.setTextColor(accentTeal)
         tvCollectionPinnedStat.setTextColor(primaryText)
         tvCollectionReadStat.setTextColor(secondaryText)
+        tvCollectionSurahDoneStat.setTextColor(secondaryText)
+        tvCollectionTodayStat.setTextColor(secondaryText)
         btnOpenPinnedList.setBackgroundResource(btnOutlineRes)
         btnOpenPinnedList.setTextColor(accentTeal)
 

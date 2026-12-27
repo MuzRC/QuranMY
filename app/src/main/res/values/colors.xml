@@ -7,6 +7,8 @@
     <color name="dark_hero_bg">#132830</color>
     <color name="dark_hero_stroke">#224E57</color>
     <color name="dark_card_stroke">#1F3145</color>
+    <color name="dark_card_read_bg">#10272A</color>
+    <color name="dark_card_read_stroke">#1F5D59</color>
     <color name="dark_text_primary">#F1F5F9</color>
     <color name="dark_text_secondary">#94A3B8</color>
     <color name="dark_text_muted">#64748B</color>
@@ -22,6 +24,8 @@
     <color name="light_hero_bg">#E6F5F3</color>
     <color name="light_hero_stroke">#99D5CC</color>
     <color name="light_card_stroke">#DCE6EE</color>
+    <color name="light_card_read_bg">#ECFDF5</color>
+    <color name="light_card_read_stroke">#6EE7B7</color>
     <color name="light_text_primary">#0F172A</color>
     <color name="light_text_secondary">#475569</color>
     <color name="light_text_muted">#64748B</color>
@@ -30,10 +34,12 @@
     <color name="light_nav_bg">#FFFFFF</color>
     <color name="light_progress_track">#CCEAE5</color>
 
-    <!-- Kids Mode Accent -->
+    <!-- Accents & Status -->
     <color name="kids_pill_bg">#1E3A5F</color>
     <color name="kids_pill_stroke">#38BDF8</color>
     <color name="kids_accent">#38BDF8</color>
     <color name="success_green">#22C55E</color>
+    <color name="streak_amber">#F59E0B</color>
+    <color name="danger_red">#EF4444</color>
     <color name="white">#FFFFFF</color>
 </resources>

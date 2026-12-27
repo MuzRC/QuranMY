@@ -181,9 +181,47 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="0 / 6,236 ayat • 0.0%"
+                    android:text="0 / 6,236 ayat • 0.0% • 0/114 surah"
                     android:textColor="@color/dark_text_secondary"
                     android:textSize="11sp" />
+
+                <!-- Baris Streak Harian & Bacaan Hari Ini (Fasa 3) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/ivStreakFlame"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:contentDescription="Streak Harian"
+                        android:src="@drawable/ic_flame" />
+
+                    <TextView
+                        android:id="@+id/tvStreakLabel"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/streak_zero_label"
+                        android:textColor="@color/streak_amber"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvTodayRead"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Hari ini: 0 ayat"
+                        android:textColor="@color/dark_accent_teal"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Banner Mod Kanak-Kanak -->
@@ -757,25 +795,88 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="0 / 6,236 Ayat Selesai"
+                        android:text="0 / 6,236 Ayat Selesai (0.0%)"
                         android:textColor="@color/dark_text_secondary"
                         android:textSize="13sp" />
 
                     <TextView
-                        android:id="@+id/btnOpenPinnedList"
+                        android:id="@+id/tvCollectionSurahDoneStat"
                         android:layout_width="wrap_content"
-                        android:layout_height="38dp"
-                        android:layout_marginTop="14dp"
-                        android:background="@drawable/bg_button_outline_teal_dark"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:text="@string/collection_btn_open_pinned"
-                        android:textColor="@color/dark_accent_teal"
-                        android:textSize="13sp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="0 / 114 Surah Selesai 100%"
+                        android:textColor="@color/dark_text_secondary"
+                        android:textSize="13sp" />
+
+                    <ProgressBar
+                        android:id="@+id/progressCollectionOverall"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="7dp"
+                        android:layout_marginTop="10dp"
+                        android:max="6236"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/progress_bar_quran" />
+
+                    <TextView
+                        android:id="@+id/tvCollectionStreakStat"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Streak Semasa: 0 hari • Rekod Terbaik: 0 hari"
+                        android:textColor="@color/streak_amber"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvCollectionTodayStat"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Bacaan Hari Ini: 0 ayat"
+                        android:textColor="@color/dark_text_secondary"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/btnOpenPinnedList"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_button_outline_teal_dark"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:text="@string/collection_btn_open_pinned"
+                            android:textColor="@color/dark_accent_teal"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btnResetProfileProgress"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_button_danger_outline"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:text="@string/collection_btn_reset_profile"
+                            android:textColor="@color/danger_red"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>
