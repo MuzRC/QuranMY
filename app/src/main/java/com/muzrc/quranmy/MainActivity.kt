@@ -1098,7 +1098,7 @@ class MainActivity : AppCompatActivity(), ApkDownloadService.Listener {
     private fun updateVersionLabel() {
         val verName = UpdateManager.getCurrentVersionName(this)
         val verCode = UpdateManager.getCurrentVersionCode(this)
-        tvVersionInfo.text = "QuranMY v$verName (Build $verCode) • Fasa 6"
+        tvVersionInfo.text = "QuranMY v$verName (Build $verCode)"
         tvUpdaterStatus.text = getString(R.string.updater_status_idle, verName, verCode)
     }
 

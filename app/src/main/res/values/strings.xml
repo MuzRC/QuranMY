@@ -220,7 +220,6 @@
     <string name="settings_disclaimer">QuranMY menggunakan rujukan teks Al-Quran Rasm Uthmani dan terjemahan Bahasa Melayu (Abdullah Muhammad Basmeih) daripada sumber data terbuka bagi tujuan bacaan dan pembelajaran peribadi. Aplikasi ini dibina secara persendirian oleh Musa Bin Sarudin (MuzRC) dan tidak membawa cop pengesahan rasmi KDN atau JAKIM.</string>
 
     <!-- Mesej -->
-    <string name="msg_updater_phase6">Sistem In-App Updater (muat turun skrin padam + auto-pasang) akan diaktifkan pada Fasa 6.</string>
     <string name="msg_pinned_added">%1$s disimpan ke Penanda.</string>
     <string name="msg_pinned_removed">%1$s dibuang daripada Penanda.</string>
     <string name="msg_mode_switched">Ditukar ke Mod %1$s.</string>

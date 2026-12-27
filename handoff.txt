@@ -9,6 +9,7 @@ JDK / Gradle  : Java 21 / Gradle 8.9 / AGP 8.7.2 / Kotlin 2.0.21
 SDK           : compileSdk 35 | targetSdk 35 | minSdk 26
 Bahasa UI     : Bahasa Melayu
 Tema UI       : Dwi-Tema (Dark Midnight Lalai & Soft Day, Tukar di Tetapan)
+Status Projek : LENGKAP FASA 1–7 (Sedia Untuk Binaan Release APK di GitHub Actions)
 
 ------------------------------------------------------------
 0. PERATURAN TERAS SESI (DILARANG DIPADAM)
@@ -25,42 +26,48 @@ Tema UI       : Dwi-Tema (Dark Midnight Lalai & Soft Day, Tukar di Tetapan)
 10. Workflow GitHub Actions (.github/workflows/build-apk.yml) dijana pada Fasa 7 (Fasa Akhir).
 
 ------------------------------------------------------------
-1. SPESIFIKASI TERAS & SENI BINA QURANMY
+1. SPESIFIKASI TERAS & SENI BINA QURANMY (LENGKAP)
 ------------------------------------------------------------
-- Sumber Data Luar Talian & Skrip Penjana Aset (AKTIF FASA 2–6):
+- Sumber Data Luar Talian & Skrip Penjana Aset (FASA 2 + AUTO-CHECK CI FASA 7):
   * scripts/fetch_quran_assets.py memuat turun data sahih Al-Quran Cloud API (quran-uthmani + ms.basmeih + en.transliteration — 114 surah, 6,236 ayat tepat) ke app/src/main/assets/quran_data.json.gz serta font Arab KFGQPC Uthmanic Script HAFS ke app/src/main/assets/fonts/uthmanic_hafs.ttf.
   * QuranRepository.kt membaca bundel luar talian (assets/quran_data.json.gz) sebagai keutamaan pertama, cache tempatan sebagai keutamaan kedua, dan sandaran API automatik sebagai pilihan ketiga.
+  * Workflow GitHub Actions turut menyemak dan menjana aset luar talian secara automatik jika belum wujud dalam repo supaya setiap Release APK sentiasa 100% berfungsi offline.
   * Tiada cop atau klaim kelulusan rasmi KDN/JAKIM; penafian jelas dipaparkan di halaman Tetapan.
-- UI Ringan Dwi-Tema & Skrin Bacaan (AKTIF FASA 1–6):
+- UI Ringan Dwi-Tema & Skrin Bacaan (FASA 1–2):
   * Dark Midnight (#0B131E / #121E2D / #2DD4BF / #E2BE67) lalai + Soft Day (#F3F7F9 / #FFFFFF / #0F766E / #B4831D).
-  * ReaderActivity.kt + AyahAdapter.kt: paparan penuh Rasm Uthmani RTL, banner Bismillah automatik, suis pantas Sebutan Rumi On/Off, laras font A-/A+, Penanda Ayat, Salin Ayat, navigasi Surah Sebelum/Seterusnya, dan highlight kad ayat yang sedang dimainkan.
-- Penanda Ayat Sudah Dibaca, Progress Bar & Streak Harian Berasingan (AKTIF FASA 3):
+  * ReaderActivity.kt + AyahAdapter.kt: paparan penuh Rasm Uthmani RTL, banner Bismillah automatik, suis pantas Sebutan Rumi On/Off, laras font A-/A+, Penanda Ayat, Salin Ayat, navigasi Surah Sebelum/Seterusnya, dan highlight kad ayat sedang dimainkan.
+- Penanda Ayat Sudah Dibaca, Progress Bar & Streak Harian Berasingan (FASA 3):
   * ReadingProgressManager.kt menyimpan ayat dibaca dalam format julat padat ("1-15,18,20-25") dalam SharedPreferences (`quranmy_progress`), terasing sepenuhnya antara profil Dewasa (`adult_`) dan Kanak-Kanak (`kids_`).
   * Tanda semak per ayat (`✓`), dialog Auto-Tanda 1–X, bar kemajuan di 3 lokasi (Skrin Utama, Kad Surah, Skrin Bacaan), enjin Streak Harian, dan butang Reset Profil di Tab Koleksi.
-- Enjin Audio Qari EveryAyah CDN & Mod Offline Ikut Ayat (AKTIF FASA 4):
+- Enjin Audio Qari EveryAyah CDN & Mod Offline Ikut Ayat (FASA 4):
   * Pilihan 3 Qari: Mishary Rashid Alafasy (`Alafasy_128kbps`, lalai), Mahmoud Khalil Al-Husary (`Husary_128kbps`), dan Abdul Basit Abdus Samad (`Abdul_Basit_Murattal_192kbps`).
-  * QuranAudioStore.kt & QuranAudioPlayer.kt: offline-first, muat turun ikut ayat atau satu surah, ulang ayat (`1x` / `3x` / `∞`), kelajuan (`0.75x` / `1.0x`), Mini Pemain Audio + auto-tatal, dan Hub Audio.
-- Suis Mod Dewasa / Kanak-Kanak, Kunci Ibu Bapa & Peringatan Harian (AKTIF FASA 5):
+  * QuranAudioStore.kt & QuranAudioPlayer.kt: offline-first, muat turun ikut ayat atau satu surah (dengan bar status & butang Batal), ulang ayat (`1x` / `3x` / `∞`), kelajuan (`0.75x` / `1.0x`), Mini Pemain Audio + auto-tatal, dan Hub Audio lengkap pecahan storan & padam cache.
+- Suis Mod Dewasa / Kanak-Kanak, Kunci Ibu Bapa & Peringatan Harian (FASA 5):
   * Dewasa -> Kanak-Kanak satu ketuk; Kanak-Kanak -> Dewasa wajib lalui `KidsExitGateDialog.kt` (tekan lama 3 saat atau PIN 4-digit SHA-256+salt `KidsPinSecurity.kt` dengan sekatan 30s).
-  * Lencana Bintang Emas (`ic_star_gold.xml`) + `"★ Selesai!"` pada Mod Kanak-Kanak, sorok menu teknikal/updater/reset/padam-cache semasa Mod Kanak-Kanak.
-  * Peringatan Bacaan Harian ringan (`DailyReminderManager.kt` + `DailyReminderReceiver.kt`) berasaskan `AlarmManager` dengan `TimePickerDialog` dan butang Uji.
+  * Lencana Bintang Emas (`ic_star_gold.xml`) + `"★ Selesai!"` pada Mod Kanak-Kanak, serta sorok menu teknikal/updater/reset/padam-cache semasa Mod Kanak-Kanak.
+  * Peringatan Bacaan Harian ringan (`DailyReminderManager.kt` + `DailyReminderReceiver.kt`) berasaskan `AlarmManager` dengan `TimePickerDialog`, butang Uji, dan penjadualan semula automatik selepas reboot.
 - Semakan Sistem In-App Updater (Peraturan 8 - DISAHKAN AKTIF FASA 6):
-  * Panel manual "Semak Kemaskini" + "Muat Turun" / "Batal Muat Turun" + "Pasang APK Tersimpan" + paparan nota keluaran dan bar kemajuan langsung terletak dalam Tetapan Mod Dewasa (`MainActivity.kt`, tersorok semasa Mod Kanak-Kanak).
-  * UpdateManager.kt menyemak `https://raw.githubusercontent.com/MuzRC/QuranMY/main/version.json` menggunakan `HttpURLConnection` + `org.json.JSONObject` (sifar pustaka berat), mengesahkan header ZIP/APK (`PK\x03\x04`) & saiz sahih, serta membersihkan APK lama automatik.
-  * ApkDownloadService.kt menjalankan muat turun berterusan sebagai Foreground Service (`dataSync`) bersama `PARTIAL_WAKE_LOCK` dan `WifiLock` walaupun skrin dimatikan (screen off), menyokong ubah hala (redirect) GitHub Releases, kadar kemas kini kemajuan terkawal untuk cip ringan, serta notifikasi siap pasang.
-  * ApkInstaller.kt melaksanakan auto-install satu kali (`tryAutoInstallOnce`) secara tidak menyekat (`Handler` pada main looper) melalui `FileProvider` (`res/xml/file_paths.xml`), lengkap dengan bendera anti-gandaan & cooldown 2 saat untuk mengelakkan aplikasi membeku (install freeze), serta semakan izin `canRequestPackageInstalls()` yang menyambung pemasangan secara automatik sebaik pengguna kembali ke `MainActivity.onResume()`.
-- Pengoptimuman R8:
-  * `isMinifyEnabled = true` dan `isShrinkResources = true` aktif pada build release dalam `app/build.gradle.kts` bersama `app/proguard-rules.pro` (dimuktamadkan bersama `.github/workflows/build-apk.yml` pada Fasa 7).
+  * Panel manual "Semak Kemaskini" + "Muat Turun" / "Batal Muat Turun" + "Pasang APK Tersimpan" + paparan nota keluaran dan bar kemajuan langsung dalam Tetapan Mod Dewasa (`MainActivity.kt`, tersorok semasa Mod Kanak-Kanak).
+  * `UpdateManager.kt` menyemak `https://raw.githubusercontent.com/MuzRC/QuranMY/main/version.json`, mengesahkan header APK (`PK\x03\x04`), dan membersihkan APK lama automatik.
+  * `ApkDownloadService.kt` menjalankan Foreground Service (`dataSync`) + `PARTIAL_WAKE_LOCK` + `WifiLock` untuk muat turun berterusan walaupun skrin dimatikan (screen off) + sokongan redirect GitHub Releases.
+  * `ApkInstaller.kt` melaksanakan auto-install satu kali (`tryAutoInstallOnce`) secara tidak menyekat (`Handler` main looper) melalui `FileProvider` (`res/xml/file_paths.xml`) + bendera anti-gandaan & cooldown 2s (anti install-freeze) + semakan izin `canRequestPackageInstalls()`.
+- CI/CD GitHub Actions & Pengoptimuman R8 (DISAHKAN AKTIF FASA 7):
+  * `.github/workflows/build-apk.yml` menggunakan 5 Actions Secrets (`GEMINI_API_KEY`, `KEYSTORE_BASE64`, `KEY_ALIAS`, `STORE_PASSWORD`, `KEY_PASSWORD`) dengan Java 21, Gradle 8.9, penjana release notes Gemini 3.5 Flash Lite, semakan automatik aset offline, `zipalign` + `apksigner`, GitHub Releases (`QuranMY-v{VER}-signed.apk`), kemaskini automatik `version.json` (`[skip ci]`), dan upload artifact 14 hari.
+  * `isMinifyEnabled = true` & `isShrinkResources = true` aktif pada build release bersama peraturan R8 dimuktamadkan dalam `app/proguard-rules.pro`.
 
 ------------------------------------------------------------
-2. STRUKTUR DIREKTORI SEMASA (FASA 6)
+2. STRUKTUR DIREKTORI LENGKAP (FASA 7 - AKHIR)
 ------------------------------------------------------------
 QuranMY/
+├── .github/
+│   └── workflows/
+│       └── build-apk.yml
 ├── .gitignore
 ├── build.gradle.kts
 ├── gradle.properties
 ├── handoff.txt
 ├── settings.gradle.kts
+├── version.json (dijana & dikemaskini automatik oleh GitHub Actions)
 ├── scripts/
 │   └── fetch_quran_assets.py
 └── app/
@@ -133,26 +140,23 @@ QuranMY/
 - FASA 3 (SELESAI): Enjin kemajuan bacaan & streak harian berasingan mengikut profil (ReadingProgressManager.kt), tanda semak per ayat (`✓`) & highlight kad dibaca, dialog Auto-Tanda 1–X, bar kemajuan di 3 lokasi, dan statistik Koleksi + Reset Profil.
 - FASA 4 (SELESAI): Enjin audio Qari EveryAyah CDN lengkap (QuranAudioStore.kt & QuranAudioPlayer.kt), sokongan 3 Qari, offline-first ikut ayat, mod ulang (1x/3x/∞), kelajuan (0.75x/1.0x), Mini Pemain Audio, dan Hub Audio.
 - FASA 5 (SELESAI): Kunci keluar Mod Kanak-Kanak (tekan lama 3s / PIN 4-digit SHA-256+salt + sekatan 30s), lencana Bintang Emas surah selesai, sorok menu teknikal semasa Mod Kanak-Kanak, dan Peringatan Bacaan Harian AlarmManager.
-- FASA 6 (DIJANA DALAM ZIP): Sistem In-App Updater lengkap (UpdateModels.kt, UpdateManager.kt merujuk version.json GitHub MuzRC/QuranMY, ApkDownloadService.kt ForegroundService dataSync + PARTIAL_WAKE_LOCK + WifiLock untuk muat turun berterusan walaupun skrin padam + sokongan redirect GitHub Releases, ApkInstaller.kt auto-install satu-kali anti-freeze melalui FileProvider + semakan canRequestPackageInstalls(), res/xml/file_paths.xml, integrasi penuh panel Tetapan MainActivity.kt dengan nota keluaran, bar kemajuan langsung, Batal Muat Turun & Pasang APK Tersimpan, kemaskini proguard-rules.pro & handoff.txt).
+- FASA 6 (SELESAI): Sistem In-App Updater lengkap (UpdateModels.kt, UpdateManager.kt, ApkDownloadService.kt ForegroundService dataSync + PARTIAL_WAKE_LOCK + WifiLock untuk muat turun skrin padam, ApkInstaller.kt auto-install anti-freeze melalui FileProvider + semakan izin sumber tidak diketahui).
+- FASA 7 (DIJANA DALAM ZIP - AKHIR): Workflow GitHub Actions lengkap (.github/workflows/build-apk.yml) dengan 5 Actions Secrets + semakan automatik aset offline + kemaskini automatik version.json, semakan & pengukuhan akhir R8 (app/build.gradle.kts + app/proguard-rules.pro), pembersihan label fasa pengeluaran (MainActivity.kt, activity_main.xml, strings.xml), dan finalisasi handoff.txt.
 
 [SEDANG DILAKSANAKAN]
-- Ekstrak QuranMY_Fasa6.zip di Termux dan push ke repositori GitHub MuzRC/QuranMY.
+- Ekstrak QuranMY_Fasa7.zip di Termux, push ke repositori GitHub MuzRC/QuranMY, dan pantau binaan Release APK pertama di tab GitHub Actions.
 
 [DALAM PERANCANGAN]
-- FASA 7 (AKHIR): Jana workflow GitHub Actions (.github/workflows/build-apk.yml) lengkap dengan 5 Actions Secrets (GEMINI_API_KEY, KEYSTORE_BASE64, KEY_ALIAS, STORE_PASSWORD, KEY_PASSWORD) termasuk langkah semakan automatik aset offline, semakan akhir pengoptimuman R8, dan finalisasi handoff.txt untuk binaan Release APK hijau pertama!
+- Ujian pemasangan & penggunaan harian pada telefon harian dan tablet ZMX XT30J; sebarang penambahbaikan selepas ujian lapangan (v1.0.x+) boleh diteruskan terus dari handoff.txt ini.
 
 ------------------------------------------------------------
-4. REKOD PERUBAHAN STRUKTUR FAIL (FASA 6)
+4. REKOD PERUBAHAN STRUKTUR FAIL (FASA 7)
 ------------------------------------------------------------
 [DITAMBAH]
-- app/src/main/java/com/muzrc/quranmy/updater/UpdateModels.kt
-- app/src/main/java/com/muzrc/quranmy/updater/UpdateManager.kt
-- app/src/main/java/com/muzrc/quranmy/updater/ApkInstaller.kt
-- app/src/main/java/com/muzrc/quranmy/updater/ApkDownloadService.kt
-- app/src/main/res/xml/file_paths.xml
+- .github/workflows/build-apk.yml
 
 [DIUBAH]
-- app/src/main/AndroidManifest.xml
+- app/build.gradle.kts
 - app/proguard-rules.pro
 - app/src/main/java/com/muzrc/quranmy/MainActivity.kt
 - app/src/main/res/layout/activity_main.xml
