@@ -214,7 +214,7 @@
     <string name="settings_reminder_title">Peringatan Bacaan Harian</string>
     <string name="settings_reminder_desc">Notifikasi ringan berasaskan AlarmManager tanpa servis latar belakang berat.</string>
     <string name="settings_updater_title">Semak Kemaskini Aplikasi</string>
-    <string name="settings_updater_desc">Sistem In-App Updater automatik (GitHub MuzRC/QuranMY) akan diaktifkan pada Fasa 6.</string>
+    <string name="settings_updater_desc">Muat turun kemas kini terus walaupun skrin padam dan pasang automatik.</string>
     <string name="settings_btn_check_update">Semak Kemaskini</string>
     <string name="settings_section_about">Sumber Data &amp; Penafian</string>
     <string name="settings_disclaimer">QuranMY menggunakan rujukan teks Al-Quran Rasm Uthmani dan terjemahan Bahasa Melayu (Abdullah Muhammad Basmeih) daripada sumber data terbuka bagi tujuan bacaan dan pembelajaran peribadi. Aplikasi ini dibina secara persendirian oleh Musa Bin Sarudin (MuzRC) dan tidak membawa cop pengesahan rasmi KDN atau JAKIM.</string>
@@ -224,4 +224,25 @@
     <string name="msg_pinned_added">%1$s disimpan ke Penanda.</string>
     <string name="msg_pinned_removed">%1$s dibuang daripada Penanda.</string>
     <string name="msg_mode_switched">Ditukar ke Mod %1$s.</string>
+
+    <!-- In-App Updater (Fasa 6) -->
+    <string name="updater_channel_name">Kemaskini Aplikasi QuranMY</string>
+    <string name="updater_channel_desc">Status muat turun fail kemas kini APK QuranMY di latar belakang.</string>
+    <string name="updater_notif_downloading_title">Memuat turun QuranMY v%1$s</string>
+    <string name="updater_notif_done_title">QuranMY v%1$s Sedia Dipasang</string>
+    <string name="updater_notif_done_body">Ketuk di sini untuk memasang versi baharu QuranMY.</string>
+    <string name="updater_status_idle">Versi semasa: v%1$s (Build %2$d)</string>
+    <string name="updater_status_checking">Menyemak kemas kini daripada GitHub...</string>
+    <string name="updater_status_uptodate">Aplikasi anda sudah menggunakan versi terkini (v%1$s).</string>
+    <string name="updater_status_available">Versi baharu tersedia: v%1$s (Build %2$d)</string>
+    <string name="updater_status_error">Gagal menyemak kemas kini: %1$s</string>
+    <string name="updater_status_downloading">Memuat turun v%1$s: %2$d%% (%3$s)</string>
+    <string name="updater_status_completed">Muat turun v%1$s selesai! Memulakan pemasangan...</string>
+    <string name="updater_status_cancelled">Muat turun kemas kini dibatalkan.</string>
+    <string name="updater_status_failed">Muat turun gagal: %1$s</string>
+    <string name="updater_btn_download">Muat Turun v%1$s</string>
+    <string name="updater_btn_cancel_download">Batal Muat Turun</string>
+    <string name="updater_btn_install_saved">Pasang APK Tersimpan (%1$s)</string>
+    <string name="updater_permission_needed">Sila benarkan izin "Pasang aplikasi tidak diketahui" untuk QuranMY, kemudian kembali untuk terus memasang.</string>
+    <string name="updater_invalid_apk">Fail APK tersimpan tidak sah atau rosak. Sila muat turun semula.</string>
 </resources>

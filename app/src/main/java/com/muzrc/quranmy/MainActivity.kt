@@ -47,11 +47,18 @@ import com.muzrc.quranmy.ui.AyahSearchAdapter
 import com.muzrc.quranmy.ui.JuzukAdapter
 import com.muzrc.quranmy.ui.KidsExitGateDialog
 import com.muzrc.quranmy.ui.SurahAdapter
+import com.muzrc.quranmy.updater.ApkDownloadService
+import com.muzrc.quranmy.updater.ApkInstaller
+import com.muzrc.quranmy.updater.DownloadSnapshot
+import com.muzrc.quranmy.updater.DownloadState
+import com.muzrc.quranmy.updater.RemoteVersionInfo
+import com.muzrc.quranmy.updater.UpdateCheckResult
+import com.muzrc.quranmy.updater.UpdateManager
 import com.muzrc.quranmy.util.QuranFontHelper
 import java.util.Locale
 import java.util.concurrent.Executors
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), ApkDownloadService.Listener {
 
     private enum class BottomSection { HOME, SURAH, AUDIO, COLLECTION, SETTINGS }
     private enum class FeedTab { SURAH, JUZUK, BOOKMARK, SEARCH }
@@ -67,6 +74,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var ayahSearchAdapter: AyahSearchAdapter
 
     private val searchExecutor = Executors.newSingleThreadExecutor()
+    private val updateCheckExecutor = Executors.newSingleThreadExecutor()
+    private var availableRemoteUpdate: RemoteVersionInfo? = null
+    private var isCheckingUpdate: Boolean = false
     private val mainHandler = Handler(Looper.getMainLooper())
     private var pendingSearchRunnable: Runnable? = null
 
@@ -212,6 +222,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvSetUpdaterTitle: TextView
     private lateinit var tvSetUpdaterDesc: TextView
     private lateinit var btnCheckUpdate: TextView
+    private lateinit var tvUpdaterStatus: TextView
+    private lateinit var tvUpdaterReleaseNotes: TextView
+    private lateinit var progressUpdaterDownload: ProgressBar
+    private lateinit var btnDownloadUpdate: TextView
+    private lateinit var btnInstallSavedApk: TextView
     private lateinit var tvVersionInfo: TextView
     private lateinit var tvDisclaimerBody: TextView
     private lateinit var divSet1: View
@@ -257,6 +272,17 @@ class MainActivity : AppCompatActivity() {
         refreshAllUi()
     }
 
+    override fun onStart() {
+        super.onStart()
+        ApkDownloadService.addListener(this)
+        refreshUpdaterUi()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        ApkDownloadService.removeListener(this)
+    }
+
     override fun onResume() {
         super.onResume()
         refreshHeroCard()
@@ -264,12 +290,21 @@ class MainActivity : AppCompatActivity() {
         refreshSettingsUi()
         refreshCollectionUi()
         refreshFeedListData()
+        refreshUpdaterUi()
+
+        // Jika pengguna baru kembali selepas beri izin "Pasang aplikasi tidak diketahui", terus sambung pasang
+        val pendingFile = ApkInstaller.getPendingInstallFile()
+        if (pendingFile != null && ApkInstaller.canRequestPackageInstalls(this)) {
+            ApkInstaller.clearPendingInstall()
+            ApkInstaller.launchInstall(this, pendingFile, openSettingsIfMissingPermission = false)
+        }
     }
 
     override fun onDestroy() {
         super.onDestroy()
         pendingSearchRunnable?.let { mainHandler.removeCallbacks(it) }
         searchExecutor.shutdownNow()
+        updateCheckExecutor.shutdownNow()
     }
 
     override fun onRequestPermissionsResult(
@@ -425,6 +460,11 @@ class MainActivity : AppCompatActivity() {
         tvSetUpdaterTitle = findViewById(R.id.tvSetUpdaterTitle)
         tvSetUpdaterDesc = findViewById(R.id.tvSetUpdaterDesc)
         btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
+        tvUpdaterStatus = findViewById(R.id.tvUpdaterStatus)
+        tvUpdaterReleaseNotes = findViewById(R.id.tvUpdaterReleaseNotes)
+        progressUpdaterDownload = findViewById(R.id.progressUpdaterDownload)
+        btnDownloadUpdate = findViewById(R.id.btnDownloadUpdate)
+        btnInstallSavedApk = findViewById(R.id.btnInstallSavedApk)
         tvVersionInfo = findViewById(R.id.tvVersionInfo)
         tvDisclaimerBody = findViewById(R.id.tvDisclaimerBody)
         divSet1 = findViewById(R.id.divSet1)
@@ -691,7 +731,32 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnCheckUpdate.setOnClickListener {
-            Toast.makeText(this, getString(R.string.msg_updater_phase6), Toast.LENGTH_LONG).show()
+            startManualUpdateCheck()
+        }
+
+        btnDownloadUpdate.setOnClickListener {
+            val snap = ApkDownloadService.latestSnapshot
+            if (snap.state == DownloadState.DOWNLOADING) {
+                ApkDownloadService.cancelDownload(this)
+            } else {
+                val remote = availableRemoteUpdate ?: return@setOnClickListener
+                ApkDownloadService.startDownload(this, remote.downloadUrl, remote.latestVersion)
+            }
+        }
+
+        btnInstallSavedApk.setOnClickListener {
+            val savedApk = UpdateManager.findSavedValidApk(this)
+            if (savedApk == null) {
+                Toast.makeText(this, R.string.updater_invalid_apk, Toast.LENGTH_SHORT).show()
+                refreshUpdaterUi()
+                return@setOnClickListener
+            }
+            val result = ApkInstaller.launchInstall(this, savedApk, openSettingsIfMissingPermission = true)
+            if (result == ApkInstaller.InstallLaunchResult.PERMISSION_REQUIRED) {
+                Toast.makeText(this, R.string.updater_permission_needed, Toast.LENGTH_LONG).show()
+            } else if (result == ApkInstaller.InstallLaunchResult.INVALID_FILE || result == ApkInstaller.InstallLaunchResult.ERROR) {
+                Toast.makeText(this, R.string.updater_invalid_apk, Toast.LENGTH_SHORT).show()
+            }
         }
 
         navHome.setOnClickListener {
@@ -879,14 +944,162 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun updateVersionLabel() {
-        val verName = try {
-            @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.5"
-        } catch (_: Exception) {
-            "1.0.5"
+    // --- Sistem In-App Updater (Fasa 6) ---
+
+    private fun startManualUpdateCheck() {
+        if (isCheckingUpdate) return
+        isCheckingUpdate = true
+        btnCheckUpdate.isEnabled = false
+        btnCheckUpdate.alpha = 0.55f
+        tvUpdaterStatus.setText(R.string.updater_status_checking)
+
+        updateCheckExecutor.execute {
+            val result = UpdateManager.checkForUpdate(this)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                isCheckingUpdate = false
+                btnCheckUpdate.isEnabled = true
+                btnCheckUpdate.alpha = 1.0f
+
+                when (result) {
+                    is UpdateCheckResult.UpdateAvailable -> {
+                        availableRemoteUpdate = result.remote
+                        tvUpdaterStatus.text = getString(
+                            R.string.updater_status_available,
+                            result.remote.latestVersion,
+                            result.remote.versionCode
+                        )
+                        if (result.remote.releaseNotes.isNotBlank()) {
+                            tvUpdaterReleaseNotes.visibility = View.VISIBLE
+                            tvUpdaterReleaseNotes.text = result.remote.releaseNotes
+                        } else {
+                            tvUpdaterReleaseNotes.visibility = View.GONE
+                        }
+                    }
+                    is UpdateCheckResult.UpToDate -> {
+                        availableRemoteUpdate = null
+                        tvUpdaterReleaseNotes.visibility = View.GONE
+                        tvUpdaterStatus.text = getString(
+                            R.string.updater_status_uptodate,
+                            result.currentVersion
+                        )
+                    }
+                    is UpdateCheckResult.Error -> {
+                        tvUpdaterStatus.text = getString(
+                            R.string.updater_status_error,
+                            result.message
+                        )
+                    }
+                }
+                refreshUpdaterUi()
+            }
         }
-        tvVersionInfo.text = "QuranMY v$verName • Fasa 5"
+    }
+
+    override fun onDownloadStateChanged(snapshot: DownloadSnapshot) {
+        if (isFinishing || isDestroyed) return
+        refreshUpdaterUi()
+        if (snapshot.state == DownloadState.COMPLETED && !ApkInstaller.canRequestPackageInstalls(this)) {
+            Toast.makeText(this, R.string.updater_permission_needed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun refreshUpdaterUi() {
+        val snap = ApkDownloadService.latestSnapshot
+        val isDark = prefs.isDarkTheme
+        val savedApk = UpdateManager.findSavedValidApk(this)
+
+        when (snap.state) {
+            DownloadState.DOWNLOADING -> {
+                progressUpdaterDownload.visibility = View.VISIBLE
+                progressUpdaterDownload.isIndeterminate = snap.totalBytes <= 0L
+                progressUpdaterDownload.progress = snap.progressPercent
+                val bytesInfo = if (snap.totalBytes > 0L) {
+                    "${UpdateManager.formatBytes(snap.downloadedBytes)} / ${UpdateManager.formatBytes(snap.totalBytes)}"
+                } else {
+                    UpdateManager.formatBytes(snap.downloadedBytes)
+                }
+                tvUpdaterStatus.text = getString(
+                    R.string.updater_status_downloading,
+                    snap.versionName,
+                    snap.progressPercent,
+                    bytesInfo
+                )
+                btnDownloadUpdate.visibility = View.VISIBLE
+                btnDownloadUpdate.setText(R.string.updater_btn_cancel_download)
+                btnDownloadUpdate.setBackgroundResource(R.drawable.bg_button_danger_outline)
+                btnDownloadUpdate.setTextColor(ContextCompat.getColor(this, R.color.danger_red))
+                btnInstallSavedApk.visibility = View.GONE
+            }
+            DownloadState.COMPLETED -> {
+                progressUpdaterDownload.visibility = View.GONE
+                tvUpdaterStatus.text = getString(R.string.updater_status_completed, snap.versionName)
+                btnDownloadUpdate.visibility = View.GONE
+                showSavedApkButtonIfPresent(savedApk)
+            }
+            DownloadState.FAILED -> {
+                progressUpdaterDownload.visibility = View.GONE
+                tvUpdaterStatus.text = getString(R.string.updater_status_failed, snap.errorMessage)
+                showDownloadButtonIfAvailable(isDark)
+                showSavedApkButtonIfPresent(savedApk)
+            }
+            DownloadState.CANCELLED -> {
+                progressUpdaterDownload.visibility = View.GONE
+                tvUpdaterStatus.setText(R.string.updater_status_cancelled)
+                showDownloadButtonIfAvailable(isDark)
+                showSavedApkButtonIfPresent(savedApk)
+            }
+            DownloadState.IDLE -> {
+                progressUpdaterDownload.visibility = View.GONE
+                if (!isCheckingUpdate && availableRemoteUpdate == null && tvUpdaterStatus.text.isNullOrBlank()) {
+                    tvUpdaterStatus.text = getString(
+                        R.string.updater_status_idle,
+                        UpdateManager.getCurrentVersionName(this),
+                        UpdateManager.getCurrentVersionCode(this)
+                    )
+                }
+                showDownloadButtonIfAvailable(isDark)
+                showSavedApkButtonIfPresent(savedApk)
+            }
+        }
+    }
+
+    private fun showDownloadButtonIfAvailable(isDark: Boolean) {
+        val remote = availableRemoteUpdate
+        if (remote != null) {
+            btnDownloadUpdate.visibility = View.VISIBLE
+            btnDownloadUpdate.text = getString(R.string.updater_btn_download, remote.latestVersion)
+            btnDownloadUpdate.setBackgroundResource(
+                if (isDark) R.drawable.bg_button_outline_teal_dark else R.drawable.bg_button_outline_teal_light
+            )
+            btnDownloadUpdate.setTextColor(
+                ContextCompat.getColor(
+                    this,
+                    if (isDark) R.color.dark_accent_teal else R.color.light_accent_teal
+                )
+            )
+        } else {
+            btnDownloadUpdate.visibility = View.GONE
+        }
+    }
+
+    private fun showSavedApkButtonIfPresent(savedApk: java.io.File?) {
+        if (savedApk != null) {
+            btnInstallSavedApk.visibility = View.VISIBLE
+            btnInstallSavedApk.text = getString(
+                R.string.updater_btn_install_saved,
+                savedApk.name.removeSuffix(".apk")
+            )
+        } else {
+            btnInstallSavedApk.visibility = View.GONE
+        }
+    }
+
+    private fun updateVersionLabel() {
+        val verName = UpdateManager.getCurrentVersionName(this)
+        val verCode = UpdateManager.getCurrentVersionCode(this)
+        tvVersionInfo.text = "QuranMY v$verName (Build $verCode) • Fasa 6"
+        tvUpdaterStatus.text = getString(R.string.updater_status_idle, verName, verCode)
     }
 
     private fun scheduleSearchRefresh() {
@@ -1450,6 +1663,11 @@ class MainActivity : AppCompatActivity() {
         btnReminderTest.setTextColor(accentTeal)
         btnCheckUpdate.setBackgroundResource(btnOutlineRes)
         btnCheckUpdate.setTextColor(accentTeal)
+        tvUpdaterStatus.setTextColor(accentTeal)
+        tvUpdaterReleaseNotes.setBackgroundResource(inputRes)
+        tvUpdaterReleaseNotes.setTextColor(secondaryText)
+        btnInstallSavedApk.setBackgroundResource(pillRes)
+        btnInstallSavedApk.setTextColor(accentGold)
         tvVersionInfo.setTextColor(accentTeal)
     }
 
