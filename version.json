@@ -1,6 +1,6 @@
 {
-  "latestVersion": "1.0.8",
-  "versionCode": 8,
-  "releaseNotes": "- Kemas kini aplikasi kini lebih mudah dan lancar terus dari dalam aplikasi tanpa perlu muat turun manual.\n- Keluar dari Mod Kanak-kanak kini lebih selamat menggunakan fungsi tekan lama atau nombor PIN.\n- Dapatkan peringatan harian untuk membaca Al-Quran supaya amalan lebih konsisten.\n- Nikmati bacaan audio daripada pelbagai Qari secara dalam talian atau muat turun untuk dengar di luar talian, lengkap dengan fungsi ulang ayat dan kawalan kelajuan.\n- Rekod bacaan harian, penanda ayat, dan pencapaian anda kini disimpan dengan lebih teratur.\n- Terokai 114 surah dengan paparan teks Rasm Uthmani yang jelas, terjemahan Bahasa Melayu, dan teks Rumi serta carian pantas.\n- Pilih antara tema cerah atau gelap yang selesa untuk mata anda semasa membaca.",
-  "downloadUrl": "https://github.com/MuzRC/QuranMY/releases/download/v1.0.8/QuranMY-v1.0.8-signed.apk"
+  "latestVersion": "1.0.10",
+  "versionCode": 10,
+  "releaseNotes": "- Memperbaiki paparan teks Bahasa Arab agar tersusun dengan lebih kemas dan betul pada skrin bacaan, carian ayat, Bismillah, serta kad juzuk.",
+  "downloadUrl": "https://github.com/MuzRC/QuranMY/releases/download/v1.0.10/QuranMY-v1.0.10-signed.apk"
 }
