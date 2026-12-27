@@ -39,6 +39,20 @@ class QuranPrefs(context: Context) {
         get() = prefs.getString(KEY_AUDIO_REPEAT, "off") ?: "off"
         set(value) = prefs.edit().putString(KEY_AUDIO_REPEAT, value).apply()
 
+    // --- Peringatan Bacaan Harian (Fasa 5) ---
+
+    var isDailyReminderEnabled: Boolean
+        get() = prefs.getBoolean(KEY_REMINDER_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_REMINDER_ENABLED, value).apply()
+
+    var reminderHour: Int
+        get() = prefs.getInt(KEY_REMINDER_HOUR, 20).coerceIn(0, 23)
+        set(value) = prefs.edit().putInt(KEY_REMINDER_HOUR, value.coerceIn(0, 23)).apply()
+
+    var reminderMinute: Int
+        get() = prefs.getInt(KEY_REMINDER_MINUTE, 0).coerceIn(0, 59)
+        set(value) = prefs.edit().putInt(KEY_REMINDER_MINUTE, value.coerceIn(0, 59)).apply()
+
     private fun profilePrefix(): String = if (isKidsMode) "kids_" else "adult_"
 
     fun getLastReadSurah(): Int {
@@ -186,6 +200,9 @@ class QuranPrefs(context: Context) {
         private const val KEY_QARI_ID = "selected_qari_id"
         private const val KEY_AUDIO_SPEED = "audio_speed"
         private const val KEY_AUDIO_REPEAT = "audio_repeat_mode"
+        private const val KEY_REMINDER_ENABLED = "daily_reminder_enabled"
+        private const val KEY_REMINDER_HOUR = "daily_reminder_hour"
+        private const val KEY_REMINDER_MINUTE = "daily_reminder_minute"
         private const val KEY_LAST_SURAH = "last_surah"
         private const val KEY_LAST_AYAH = "last_ayah"
         private const val KEY_TOTAL_READ_AYAHS = "total_read_ayahs"

@@ -23,16 +23,19 @@ class SurahAdapter(
     private var pinnedSet: Set<Int> = emptySet()
     private var readCountProvider: (Int) -> Int = { 0 }
     private var isDarkTheme: Boolean = true
+    private var isKidsMode: Boolean = false
 
     fun submitData(
         newItems: List<SurahInfo>,
         pinned: Set<Int>,
         darkTheme: Boolean,
+        kidsMode: Boolean = false,
         surahReadCountProvider: (Int) -> Int
     ) {
         items = newItems
         pinnedSet = pinned
         isDarkTheme = darkTheme
+        isKidsMode = kidsMode
         readCountProvider = surahReadCountProvider
         notifyDataSetChanged()
     }
@@ -53,6 +56,7 @@ class SurahAdapter(
         private val cardRoot: View = itemView.findViewById(R.id.cardSurahRoot)
         private val ivStarBg: ImageView = itemView.findViewById(R.id.ivSurahStarBg)
         private val tvNumber: TextView = itemView.findViewById(R.id.tvSurahNumber)
+        private val ivKidsStar: ImageView = itemView.findViewById(R.id.ivSurahKidsStar)
         private val tvName: TextView = itemView.findViewById(R.id.tvSurahName)
         private val tvMeta: TextView = itemView.findViewById(R.id.tvSurahMeta)
         private val tvMeaning: TextView = itemView.findViewById(R.id.tvSurahMeaning)
@@ -93,12 +97,22 @@ class SurahAdapter(
                 ctx, if (isDarkTheme) R.color.dark_accent_gold else R.color.light_accent_gold
             )
             val greenColor = ContextCompat.getColor(ctx, R.color.success_green)
+            val amberColor = ContextCompat.getColor(ctx, R.color.streak_amber)
 
-            tvNumber.text = surah.number.toString()
-            if (isCompleted) {
+            if (isCompleted && isKidsMode) {
+                tvNumber.visibility = View.GONE
+                ivKidsStar.visibility = View.VISIBLE
+                ImageViewCompat.setImageTintList(ivStarBg, ColorStateList.valueOf(amberColor))
+            } else if (isCompleted) {
+                tvNumber.visibility = View.VISIBLE
+                ivKidsStar.visibility = View.GONE
+                tvNumber.text = surah.number.toString()
                 tvNumber.setTextColor(greenColor)
                 ImageViewCompat.setImageTintList(ivStarBg, ColorStateList.valueOf(greenColor))
             } else {
+                tvNumber.visibility = View.VISIBLE
+                ivKidsStar.visibility = View.GONE
+                tvNumber.text = surah.number.toString()
                 tvNumber.setTextColor(accentGold)
                 ImageViewCompat.setImageTintList(ivStarBg, null)
             }
@@ -113,6 +127,11 @@ class SurahAdapter(
             tvMeaning.setTextColor(mutedColor)
 
             when {
+                isCompleted && isKidsMode -> {
+                    tvProgressBadge.visibility = View.VISIBLE
+                    tvProgressBadge.setText(R.string.surah_progress_kids_star)
+                    tvProgressBadge.setTextColor(amberColor)
+                }
                 isCompleted -> {
                     tvProgressBadge.visibility = View.VISIBLE
                     tvProgressBadge.setText(R.string.surah_progress_done)

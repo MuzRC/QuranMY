@@ -1,10 +1,16 @@
 package com.muzrc.quranmy
 
+import android.Manifest
+import android.app.TimePickerDialog
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
+import android.text.InputFilter
+import android.text.InputType
 import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.View
@@ -18,6 +24,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -33,9 +40,12 @@ import com.muzrc.quranmy.data.SurahCatalog
 import com.muzrc.quranmy.model.AyahBookmark
 import com.muzrc.quranmy.model.JuzukInfo
 import com.muzrc.quranmy.model.SurahInfo
+import com.muzrc.quranmy.reminder.DailyReminderManager
+import com.muzrc.quranmy.security.KidsPinSecurity
 import com.muzrc.quranmy.ui.AyahBookmarkAdapter
 import com.muzrc.quranmy.ui.AyahSearchAdapter
 import com.muzrc.quranmy.ui.JuzukAdapter
+import com.muzrc.quranmy.ui.KidsExitGateDialog
 import com.muzrc.quranmy.ui.SurahAdapter
 import com.muzrc.quranmy.util.QuranFontHelper
 import java.util.Locale
@@ -50,6 +60,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: QuranPrefs
     private lateinit var progressManager: ReadingProgressManager
+    private lateinit var kidsPinSecurity: KidsPinSecurity
     private lateinit var surahAdapter: SurahAdapter
     private lateinit var juzukAdapter: JuzukAdapter
     private lateinit var ayahBookmarkAdapter: AyahBookmarkAdapter
@@ -65,6 +76,7 @@ class MainActivity : AppCompatActivity() {
     private var currentSearchScope: SearchScope = SearchScope.AYAH
     private var searchQuery: String = ""
     private var isUpdatingSwitches: Boolean = false
+    private var pendingReminderTestAfterPermission: Boolean = false
 
     // Root & Header
     private lateinit var rootContainer: LinearLayout
@@ -123,7 +135,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvEmptyTitle: TextView
     private lateinit var tvEmptyDesc: TextView
 
-    // Audio Hub Views (Fasa 4)
+    // Audio Hub Views
     private lateinit var tvAudioHubTitle: TextView
     private lateinit var tvAudioHubDesc: TextView
     private lateinit var cardQariAlafasy: LinearLayout
@@ -166,16 +178,21 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnOpenPinnedList: TextView
     private lateinit var btnResetProfileProgress: TextView
 
-    // Settings Views
+    // Settings Views (Fasa 5 additions included)
     private lateinit var tvSettingsTitle: TextView
     private lateinit var tvSettingsSectionDisplay: TextView
     private lateinit var tvSettingsSectionSystem: TextView
     private lateinit var tvSettingsSectionAbout: TextView
+    private lateinit var tvKidsSettingsLockedNote: TextView
     private lateinit var cardSettingsDisplay: LinearLayout
     private lateinit var cardSettingsSystem: LinearLayout
     private lateinit var cardSettingsAbout: LinearLayout
     private lateinit var tvSetKidsTitle: TextView
     private lateinit var tvSetKidsDesc: TextView
+    private lateinit var rowKidsPinManage: LinearLayout
+    private lateinit var tvKidsPinTitle: TextView
+    private lateinit var tvKidsPinStatus: TextView
+    private lateinit var btnManageKidsPin: TextView
     private lateinit var tvSetThemeTitle: TextView
     private lateinit var tvSetThemeDesc: TextView
     private lateinit var tvSetRumiTitle: TextView
@@ -187,6 +204,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvArabicPreview: TextView
     private lateinit var tvSetReminderTitle: TextView
     private lateinit var tvSetReminderDesc: TextView
+    private lateinit var switchDailyReminder: SwitchCompat
+    private lateinit var layoutReminderTimeRow: LinearLayout
+    private lateinit var tvReminderTimeValue: TextView
+    private lateinit var btnReminderPickTime: TextView
+    private lateinit var btnReminderTest: TextView
     private lateinit var tvSetUpdaterTitle: TextView
     private lateinit var tvSetUpdaterDesc: TextView
     private lateinit var btnCheckUpdate: TextView
@@ -225,11 +247,13 @@ class MainActivity : AppCompatActivity() {
 
         prefs = QuranPrefs(this)
         progressManager = ReadingProgressManager(this)
+        kidsPinSecurity = KidsPinSecurity(this)
         bindViews()
         setupEdgeToEdge()
         setupAdapters()
         setupListeners()
         updateVersionLabel()
+        DailyReminderManager.syncSchedule(this)
         refreshAllUi()
     }
 
@@ -246,6 +270,32 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
         pendingSearchRunnable?.let { mainHandler.removeCallbacks(it) }
         searchExecutor.shutdownNow()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_POST_NOTIFICATIONS) {
+            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            if (granted) {
+                if (pendingReminderTestAfterPermission) {
+                    pendingReminderTestAfterPermission = false
+                    DailyReminderManager.showReminderNotification(this, isTest = true)
+                    Toast.makeText(this, R.string.msg_reminder_test_sent, Toast.LENGTH_SHORT).show()
+                } else {
+                    activateDailyReminder()
+                }
+            } else {
+                pendingReminderTestAfterPermission = false
+                prefs.isDailyReminderEnabled = false
+                DailyReminderManager.cancelReminder(this)
+                refreshSettingsUi()
+                Toast.makeText(this, R.string.msg_reminder_permission_needed, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun bindViews() {
@@ -346,11 +396,16 @@ class MainActivity : AppCompatActivity() {
         tvSettingsSectionDisplay = findViewById(R.id.tvSettingsSectionDisplay)
         tvSettingsSectionSystem = findViewById(R.id.tvSettingsSectionSystem)
         tvSettingsSectionAbout = findViewById(R.id.tvSettingsSectionAbout)
+        tvKidsSettingsLockedNote = findViewById(R.id.tvKidsSettingsLockedNote)
         cardSettingsDisplay = findViewById(R.id.cardSettingsDisplay)
         cardSettingsSystem = findViewById(R.id.cardSettingsSystem)
         cardSettingsAbout = findViewById(R.id.cardSettingsAbout)
         tvSetKidsTitle = findViewById(R.id.tvSetKidsTitle)
         tvSetKidsDesc = findViewById(R.id.tvSetKidsDesc)
+        rowKidsPinManage = findViewById(R.id.rowKidsPinManage)
+        tvKidsPinTitle = findViewById(R.id.tvKidsPinTitle)
+        tvKidsPinStatus = findViewById(R.id.tvKidsPinStatus)
+        btnManageKidsPin = findViewById(R.id.btnManageKidsPin)
         tvSetThemeTitle = findViewById(R.id.tvSetThemeTitle)
         tvSetThemeDesc = findViewById(R.id.tvSetThemeDesc)
         tvSetRumiTitle = findViewById(R.id.tvSetRumiTitle)
@@ -362,6 +417,11 @@ class MainActivity : AppCompatActivity() {
         tvArabicPreview = findViewById(R.id.tvArabicPreview)
         tvSetReminderTitle = findViewById(R.id.tvSetReminderTitle)
         tvSetReminderDesc = findViewById(R.id.tvSetReminderDesc)
+        switchDailyReminder = findViewById(R.id.switchDailyReminder)
+        layoutReminderTimeRow = findViewById(R.id.layoutReminderTimeRow)
+        tvReminderTimeValue = findViewById(R.id.tvReminderTimeValue)
+        btnReminderPickTime = findViewById(R.id.btnReminderPickTime)
+        btnReminderTest = findViewById(R.id.btnReminderTest)
         tvSetUpdaterTitle = findViewById(R.id.tvSetUpdaterTitle)
         tvSetUpdaterDesc = findViewById(R.id.tvSetUpdaterDesc)
         btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
@@ -427,11 +487,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
+        // Pil Tukar Mod Dewasa / Kanak-Kanak (Dilindungi bila keluar daripada Mod Kanak-Kanak)
         btnModePill.setOnClickListener {
-            prefs.isKidsMode = !prefs.isKidsMode
-            val modeName = getString(if (prefs.isKidsMode) R.string.mode_kids else R.string.mode_adult)
-            Toast.makeText(this, getString(R.string.msg_mode_switched, modeName), Toast.LENGTH_SHORT).show()
-            refreshAllUi()
+            requestToggleKidsMode(!prefs.isKidsMode)
         }
 
         btnHeaderSearch.setOnClickListener {
@@ -509,7 +567,7 @@ class MainActivity : AppCompatActivity() {
             etSearch.setText("")
         }
 
-        // Audio Hub Listeners (Fasa 4)
+        // Audio Hub Listeners
         cardQariAlafasy.setOnClickListener { selectQari("alafasy") }
         cardQariHusary.setOnClickListener { selectQari("husary") }
         cardQariAbdulBasit.setOnClickListener { selectQari("abdul_basit") }
@@ -548,10 +606,14 @@ class MainActivity : AppCompatActivity() {
             showResetProfileDialog()
         }
 
+        // Tetapan Mod Kanak-Kanak & PIN (Fasa 5)
         switchKidsMode.setOnCheckedChangeListener { _, isChecked ->
             if (isUpdatingSwitches) return@setOnCheckedChangeListener
-            prefs.isKidsMode = isChecked
-            refreshAllUi()
+            requestToggleKidsMode(isChecked)
+        }
+
+        btnManageKidsPin.setOnClickListener {
+            showManageKidsPinDialog()
         }
 
         switchDarkTheme.setOnCheckedChangeListener { _, isChecked ->
@@ -573,6 +635,59 @@ class MainActivity : AppCompatActivity() {
         btnFontIncrease.setOnClickListener {
             prefs.arabicFontSizeSp = prefs.arabicFontSizeSp + 2
             updateFontSizeUi()
+        }
+
+        // Peringatan Bacaan Harian (Fasa 5)
+        switchDailyReminder.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingSwitches) return@setOnCheckedChangeListener
+            if (isChecked) {
+                if (DailyReminderManager.hasNotificationPermission(this)) {
+                    activateDailyReminder()
+                } else {
+                    pendingReminderTestAfterPermission = false
+                    requestNotificationPermissionIfNeeded()
+                }
+            } else {
+                prefs.isDailyReminderEnabled = false
+                DailyReminderManager.cancelReminder(this)
+                refreshReminderUi()
+                Toast.makeText(this, R.string.msg_reminder_disabled, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        btnReminderPickTime.setOnClickListener {
+            TimePickerDialog(
+                this,
+                { _, selectedHour, selectedMinute ->
+                    prefs.reminderHour = selectedHour
+                    prefs.reminderMinute = selectedMinute
+                    if (prefs.isDailyReminderEnabled) {
+                        DailyReminderManager.scheduleNextReminder(this, selectedHour, selectedMinute)
+                        Toast.makeText(
+                            this,
+                            getString(
+                                R.string.msg_reminder_enabled,
+                                DailyReminderManager.formatTime(selectedHour, selectedMinute)
+                            ),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    refreshReminderUi()
+                },
+                prefs.reminderHour,
+                prefs.reminderMinute,
+                true
+            ).show()
+        }
+
+        btnReminderTest.setOnClickListener {
+            if (DailyReminderManager.hasNotificationPermission(this)) {
+                DailyReminderManager.showReminderNotification(this, isTest = true)
+                Toast.makeText(this, R.string.msg_reminder_test_sent, Toast.LENGTH_SHORT).show()
+            } else {
+                pendingReminderTestAfterPermission = true
+                requestNotificationPermissionIfNeeded()
+            }
         }
 
         btnCheckUpdate.setOnClickListener {
@@ -600,6 +715,128 @@ class MainActivity : AppCompatActivity() {
             currentSection = BottomSection.SETTINGS
             refreshAllUi()
         }
+    }
+
+    // --- Pengurusan Mod Kanak-Kanak & Kunci Ibu Bapa (Fasa 5) ---
+
+    private fun requestToggleKidsMode(targetKidsMode: Boolean) {
+        if (targetKidsMode) {
+            // Dewasa -> Kanak-Kanak: Terus aktif serta-merta
+            prefs.isKidsMode = true
+            Toast.makeText(
+                this,
+                getString(R.string.msg_mode_switched, getString(R.string.mode_kids)),
+                Toast.LENGTH_SHORT
+            ).show()
+            refreshAllUi()
+        } else {
+            // Kanak-Kanak -> Dewasa: Wajib lalui Pintu Kunci Ibu Bapa (Tekan Lama 3s atau PIN 4-digit)
+            KidsExitGateDialog.show(
+                context = this,
+                isDarkTheme = prefs.isDarkTheme,
+                pinSecurity = kidsPinSecurity,
+                onUnlocked = {
+                    prefs.isKidsMode = false
+                    Toast.makeText(
+                        this,
+                        getString(R.string.msg_mode_switched, getString(R.string.mode_adult)),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    refreshAllUi()
+                },
+                onCancelled = {
+                    refreshSettingsUi()
+                }
+            )
+        }
+    }
+
+    private fun showManageKidsPinDialog() {
+        val hasPin = kidsPinSecurity.isPinEnabled()
+        val options = if (hasPin) {
+            arrayOf(
+                getString(R.string.kids_pin_opt_change),
+                getString(R.string.kids_pin_opt_remove)
+            )
+        } else {
+            arrayOf(getString(R.string.kids_pin_opt_set))
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.kids_pin_dialog_title)
+            .setItems(options) { _, which ->
+                if (!hasPin || which == 0) {
+                    showCreateKidsPinDialog()
+                } else {
+                    kidsPinSecurity.clearPin()
+                    refreshSettingsUi()
+                    Toast.makeText(this, R.string.kids_pin_removed_msg, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
+    }
+
+    private fun showCreateKidsPinDialog() {
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            filters = arrayOf(InputFilter.LengthFilter(4))
+            hint = getString(R.string.kids_gate_pin_hint)
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+            setPadding(40, 28, 40, 28)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.kids_pin_create_title)
+            .setMessage(R.string.kids_pin_create_msg)
+            .setView(input)
+            .setPositiveButton(R.string.kids_pin_save) { _, _ ->
+                val pin = input.text?.toString()?.trim().orEmpty()
+                if (kidsPinSecurity.setPin(pin)) {
+                    refreshSettingsUi()
+                    Toast.makeText(this, R.string.kids_pin_saved_msg, Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, R.string.kids_gate_pin_invalid_len, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
+    }
+
+    // --- Peringatan Bacaan Harian (Fasa 5) ---
+
+    private fun activateDailyReminder() {
+        prefs.isDailyReminderEnabled = true
+        DailyReminderManager.scheduleNextReminder(this, prefs.reminderHour, prefs.reminderMinute)
+        refreshReminderUi()
+        Toast.makeText(
+            this,
+            getString(
+                R.string.msg_reminder_enabled,
+                DailyReminderManager.formatTime(prefs.reminderHour, prefs.reminderMinute)
+            ),
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                REQ_POST_NOTIFICATIONS
+            )
+        }
+    }
+
+    private fun refreshReminderUi() {
+        isUpdatingSwitches = true
+        switchDailyReminder.isChecked = prefs.isDailyReminderEnabled
+        isUpdatingSwitches = false
+
+        val timeText = DailyReminderManager.formatTime(prefs.reminderHour, prefs.reminderMinute)
+        tvReminderTimeValue.text = getString(R.string.settings_reminder_time_format, timeText)
+        layoutReminderTimeRow.alpha = if (prefs.isDailyReminderEnabled) 1.0f else 0.6f
     }
 
     private fun showClearAudioCacheDialog() {
@@ -645,11 +882,11 @@ class MainActivity : AppCompatActivity() {
     private fun updateVersionLabel() {
         val verName = try {
             @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.4"
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.5"
         } catch (_: Exception) {
-            "1.0.4"
+            "1.0.5"
         }
-        tvVersionInfo.text = "QuranMY v$verName • Fasa 4"
+        tvVersionInfo.text = "QuranMY v$verName • Fasa 5"
     }
 
     private fun scheduleSearchRefresh() {
@@ -868,7 +1105,7 @@ class MainActivity : AppCompatActivity() {
                         rvMainList.adapter = surahAdapter
                     }
                     val pinnedList = baseSurahs.filter { pinned.contains(it.number) }
-                    surahAdapter.submitData(pinnedList, pinned, isDark) { num ->
+                    surahAdapter.submitData(pinnedList, pinned, isDark, isKids) { num ->
                         progressManager.getSurahReadCount(isKids, num)
                     }
                     if (pinnedList.isEmpty()) {
@@ -934,7 +1171,7 @@ class MainActivity : AppCompatActivity() {
                     s.arabicName.contains(searchQuery)
             }
         }
-        surahAdapter.submitData(filtered, pinned, isDark) { num ->
+        surahAdapter.submitData(filtered, pinned, isDark, isKids) { num ->
             progressManager.getSurahReadCount(isKids, num)
         }
         if (filtered.isEmpty()) {
@@ -958,6 +1195,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshAudioHubUi() {
         val isDark = prefs.isDarkTheme
+        val isKids = prefs.isKidsMode
         val activeBg = if (isDark) R.drawable.bg_button_outline_teal_dark else R.drawable.bg_button_outline_teal_light
         val inactiveBg = if (isDark) R.drawable.bg_pill_dark else R.drawable.bg_pill_light
         val activeColor = ContextCompat.getColor(
@@ -985,6 +1223,10 @@ class MainActivity : AppCompatActivity() {
         btnHubRepeat3x.setTextColor(if (rep == "3x") activeColor else inactiveColor)
         btnHubRepeatInf.setBackgroundResource(if (rep == "inf") activeBg else inactiveBg)
         btnHubRepeatInf.setTextColor(if (rep == "inf") activeColor else inactiveColor)
+
+        // Sorok storan & butang padam cache audio semasa Mod Kanak-Kanak supaya tidak terpadam
+        tvAudioSectionStorage.visibility = if (isKids) View.GONE else View.VISIBLE
+        cardAudioStorage.visibility = if (isKids) View.GONE else View.VISIBLE
 
         val (totalCount, totalBytes) = QuranAudioStore.getTotalStats(this)
         tvAudioStorageSummary.text = getString(
@@ -1027,15 +1269,33 @@ class MainActivity : AppCompatActivity() {
         progressCollectionOverall.progress = totalRead
         tvCollectionStreakStat.text = getString(R.string.collection_streak_stat, curStreak, bestStreak)
         tvCollectionTodayStat.text = getString(R.string.collection_today_stat, todayCount)
+
+        // Sorok butang Reset Kemajuan semasa Mod Kanak-Kanak supaya budak tidak terpadam bintang/streak
+        btnResetProfileProgress.visibility = if (isKids) View.GONE else View.VISIBLE
     }
 
     private fun refreshSettingsUi() {
+        val isKids = prefs.isKidsMode
         isUpdatingSwitches = true
-        switchKidsMode.isChecked = prefs.isKidsMode
+        switchKidsMode.isChecked = isKids
         switchDarkTheme.isChecked = prefs.isDarkTheme
         switchShowRumi.isChecked = prefs.showRumi
         isUpdatingSwitches = false
+
+        rowKidsPinManage.visibility = if (isKids) View.GONE else View.VISIBLE
+        tvKidsPinStatus.setText(
+            if (kidsPinSecurity.isPinEnabled()) R.string.kids_pin_status_pin else R.string.kids_pin_status_hold
+        )
+
+        // Sorok seksyen Peringatan, In-App Updater & teknikal semasa Mod Kanak-Kanak
+        tvKidsSettingsLockedNote.visibility = if (isKids) View.VISIBLE else View.GONE
+        tvSettingsSectionSystem.visibility = if (isKids) View.GONE else View.VISIBLE
+        cardSettingsSystem.visibility = if (isKids) View.GONE else View.VISIBLE
+        tvSettingsSectionAbout.visibility = if (isKids) View.GONE else View.VISIBLE
+        cardSettingsAbout.visibility = if (isKids) View.GONE else View.VISIBLE
+
         updateFontSizeUi()
+        refreshReminderUi()
     }
 
     private fun updateFontSizeUi() {
@@ -1168,21 +1428,32 @@ class MainActivity : AppCompatActivity() {
             it.setBackgroundResource(cardBgRes)
         }
         listOf(
-            tvSetKidsTitle, tvSetThemeTitle, tvSetRumiTitle, tvSetFontLabel,
+            tvSetKidsTitle, tvKidsPinTitle, tvSetThemeTitle, tvSetRumiTitle, tvSetFontLabel,
             tvArabicPreview, tvSetReminderTitle, tvSetUpdaterTitle
         ).forEach { it.setTextColor(primaryText) }
         listOf(
-            tvSetKidsDesc, tvSetThemeDesc, tvSetRumiDesc,
+            tvSetKidsDesc, tvKidsPinStatus, tvSetThemeDesc, tvSetRumiDesc,
             tvSetReminderDesc, tvSetUpdaterDesc, tvDisclaimerBody
         ).forEach { it.setTextColor(secondaryText) }
         listOf(divSet1, divSet2, divSet3, divSet4).forEach { it.setBackgroundColor(strokeColor) }
+        btnManageKidsPin.setBackgroundResource(pillRes)
+        btnManageKidsPin.setTextColor(accentTeal)
         btnFontDecrease.setBackgroundResource(pillRes)
         btnFontDecrease.setTextColor(primaryText)
         btnFontIncrease.setBackgroundResource(pillRes)
         btnFontIncrease.setTextColor(primaryText)
         tvFontSizeValue.setTextColor(accentTeal)
+        tvReminderTimeValue.setTextColor(accentTeal)
+        btnReminderPickTime.setBackgroundResource(pillRes)
+        btnReminderPickTime.setTextColor(primaryText)
+        btnReminderTest.setBackgroundResource(btnOutlineRes)
+        btnReminderTest.setTextColor(accentTeal)
         btnCheckUpdate.setBackgroundResource(btnOutlineRes)
         btnCheckUpdate.setTextColor(accentTeal)
         tvVersionInfo.setTextColor(accentTeal)
+    }
+
+    companion object {
+        private const val REQ_POST_NOTIFICATIONS = 5101
     }
 }

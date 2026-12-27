@@ -393,6 +393,10 @@ class ReaderActivity : AppCompatActivity(), QuranAudioPlayer.Listener {
     private fun handleAyahDownloadClick(ayah: AyahItem) {
         val qari = SurahCatalog.getQariById(prefs.selectedQariId)
         if (QuranAudioStore.isAyahDownloaded(this, qari.id, ayah.surahNumber, ayah.ayahNumber)) {
+            if (prefs.isKidsMode) {
+                Toast.makeText(this, getString(R.string.audio_dl_ayah_done, ayah.ayahNumber), Toast.LENGTH_SHORT).show()
+                return
+            }
             AlertDialog.Builder(this)
                 .setTitle(getString(R.string.audio_dl_ayah_delete_title, ayah.ayahNumber))
                 .setMessage(getString(R.string.audio_dl_ayah_delete_msg, ayah.ayahNumber, qari.displayName))
@@ -466,9 +470,11 @@ class ReaderActivity : AppCompatActivity(), QuranAudioPlayer.Listener {
         } else {
             items.add(getString(R.string.audio_surah_menu_download, savedCount, surahInfo.ayahCount))
         }
-        items.add(getString(R.string.audio_surah_menu_change_qari, qari.displayName))
-        if (savedCount > 0) {
-            items.add(getString(R.string.audio_surah_menu_delete))
+        if (!prefs.isKidsMode) {
+            items.add(getString(R.string.audio_surah_menu_change_qari, qari.displayName))
+            if (savedCount > 0) {
+                items.add(getString(R.string.audio_surah_menu_delete))
+            }
         }
 
         AlertDialog.Builder(this)
@@ -989,6 +995,8 @@ class ReaderActivity : AppCompatActivity(), QuranAudioPlayer.Listener {
         ImageViewCompat.setImageTintList(ivNextSurah, ColorStateList.valueOf(primaryText))
 
         tvReaderSourceBadge.setTextColor(mutedText)
+
+        btnReaderProgressActions.visibility = if (prefs.isKidsMode) View.GONE else View.VISIBLE
 
         refreshRumiToggleUi()
         refreshSurahProgressBar()

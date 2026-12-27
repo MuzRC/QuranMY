@@ -3,10 +3,33 @@
     <string name="app_name">QuranMY</string>
     <string name="app_subtitle">Rasm Uthmani • Terjemahan Basmeih</string>
 
-    <!-- Mod Pengguna -->
+    <!-- Mod Pengguna & Kunci Kanak-Kanak (Fasa 5) -->
     <string name="mode_adult">Dewasa</string>
     <string name="mode_kids">Kanak-Kanak</string>
     <string name="kids_banner_text">Mod Kanak-Kanak Aktif — Surah Al-Fatihah &amp; Juz Amma diutamakan</string>
+    <string name="kids_gate_title">Keluar Mod Kanak-Kanak</string>
+    <string name="kids_gate_hold_desc">Tekan dan tahan butang di bawah selama 3 saat untuk beralih semula ke Mod Dewasa.</string>
+    <string name="kids_gate_hold_btn">Tahan 3 Saat Untuk Mod Dewasa</string>
+    <string name="kids_gate_pin_desc">Masukkan PIN 4-digit ibu bapa untuk beralih semula ke Mod Dewasa.</string>
+    <string name="kids_gate_pin_hint">••••</string>
+    <string name="kids_gate_pin_confirm">Buka Mod Dewasa</string>
+    <string name="kids_gate_pin_invalid_len">Sila masukkan tepat 4 digit nombor.</string>
+    <string name="kids_gate_pin_wrong">PIN salah. Sila cuba lagi.</string>
+    <string name="kids_gate_pin_lockout">Terlalu banyak percubaan salah. Cuba lagi dalam %1$d saat.</string>
+    <string name="kids_pin_setting_title">Kunci Keluar Mod Kanak-Kanak</string>
+    <string name="kids_pin_status_hold">Semasa: Tekan Lama 3 Saat (Lalai)</string>
+    <string name="kids_pin_status_pin">Semasa: Dilindungi PIN 4-Digit</string>
+    <string name="kids_pin_btn_manage">Urus PIN</string>
+    <string name="kids_pin_dialog_title">Kunci Mod Kanak-Kanak</string>
+    <string name="kids_pin_opt_set">Tetapkan PIN 4-Digit</string>
+    <string name="kids_pin_opt_change">Tukar PIN 4-Digit</string>
+    <string name="kids_pin_opt_remove">Buang PIN (Guna Tekan Lama 3s)</string>
+    <string name="kids_pin_create_title">Tetapkan PIN 4-Digit</string>
+    <string name="kids_pin_create_msg">Masukkan 4 digit nombor untuk mengunci akses keluar daripada Mod Kanak-Kanak:</string>
+    <string name="kids_pin_save">Simpan PIN</string>
+    <string name="kids_pin_saved_msg">PIN 4-digit Mod Kanak-Kanak telah diaktifkan.</string>
+    <string name="kids_pin_removed_msg">PIN dibuang. Mod Kanak-Kanak kini guna kunci tekan lama 3 saat.</string>
+    <string name="kids_settings_locked_note">Tetapan lanjutan, Peringatan &amp; Kemaskini disorokkan semasa Mod Kanak-Kanak aktif.</string>
 
     <!-- Kad Terakhir Dibaca & Streak -->
     <string name="last_read_label">Terakhir Dibaca:</string>
@@ -47,6 +70,7 @@
     <string name="surah_meta_format">%1$d Ayat • %2$s</string>
     <string name="surah_progress_ratio">%1$d/%2$d ayat</string>
     <string name="surah_progress_done">✓ Selesai</string>
+    <string name="surah_progress_kids_star">★ Selesai!</string>
     <string name="juzuk_title_format">Juzuk %1$d • %2$s</string>
     <string name="juzuk_start_format">Bermula di %1$s</string>
     <string name="badge_reference_footer">Teks Rujukan Rasm Uthmani • Terjemahan Basmeih</string>
@@ -76,7 +100,7 @@
     <string name="reader_offline_badge">Data Luar Talian (Offline)</string>
     <string name="reader_cached_badge">Cache Tempatan</string>
 
-    <!-- Pemain Audio & Offline Ikut Ayat (Fasa 4) -->
+    <!-- Pemain Audio & Offline Ikut Ayat -->
     <string name="audio_status_loading">Memuatkan Ayat %1$d • %2$s...</string>
     <string name="audio_status_playing">Ayat %1$d • %2$s (%3$s)</string>
     <string name="audio_status_paused">Dijeda • Ayat %1$d (%2$s)</string>
@@ -123,7 +147,7 @@
     <string name="msg_surah_completed">Alhamdulillah! Surah %1$s selesai dibaca 100%%.</string>
     <string name="msg_surah_reset_done">Kemajuan bacaan Surah %1$s telah direset.</string>
 
-    <!-- Audio Hub (Fasa 4) -->
+    <!-- Audio Hub -->
     <string name="audio_hub_title">Audio Bacaan Qari</string>
     <string name="audio_hub_desc">Pilih Qari EveryAyah CDN. Ketuk ikon main pada mana-mana surah atau ayat untuk dengar secara strim atau simpan luar talian ikut ayat.</string>
     <string name="audio_active_label">Qari Aktif</string>
@@ -159,6 +183,21 @@
     <string name="dialog_reset_confirm">Ya, Reset Semua</string>
     <string name="msg_profile_reset_done">Kemajuan bacaan profil Mod %1$s telah direset.</string>
 
+    <!-- Peringatan Bacaan Harian (Fasa 5) -->
+    <string name="reminder_channel_name">Peringatan Bacaan Harian</string>
+    <string name="reminder_channel_desc">Notifikasi ringan harian untuk menyambung bacaan Al-Quran di QuranMY.</string>
+    <string name="reminder_notif_title">Jom Sambung Baca Al-Quran</string>
+    <string name="reminder_notif_test_title">Ujian Peringatan QuranMY</string>
+    <string name="reminder_notif_body_default">Terakhir dibaca: Surah %1$s, Ayat %2$d. Luangkan beberapa minit hari ini untuk meneruskan bacaan.</string>
+    <string name="reminder_notif_body_streak">Terakhir dibaca: Surah %1$s, Ayat %2$d. Kekalkan streak %3$d hari berturut-turut anda hari ini!</string>
+    <string name="settings_reminder_time_format">Masa Peringatan: %1$s setiap hari</string>
+    <string name="settings_reminder_btn_time">Tukar Masa</string>
+    <string name="settings_reminder_btn_test">Uji</string>
+    <string name="msg_reminder_enabled">Peringatan bacaan harian diaktifkan pada jam %1$s.</string>
+    <string name="msg_reminder_disabled">Peringatan bacaan harian dimatikan.</string>
+    <string name="msg_reminder_test_sent">Notifikasi ujian telah dihantar.</string>
+    <string name="msg_reminder_permission_needed">Sila benarkan izin notifikasi untuk mengaktifkan peringatan harian.</string>
+
     <!-- Tetapan -->
     <string name="settings_title">Tetapan QuranMY</string>
     <string name="settings_section_display">Paparan &amp; Mod Pengguna</string>
@@ -173,7 +212,7 @@
     <string name="settings_section_qari">Pilihan Qari (EveryAyah)</string>
     <string name="settings_section_reminder">Peringatan &amp; Kemaskini</string>
     <string name="settings_reminder_title">Peringatan Bacaan Harian</string>
-    <string name="settings_reminder_desc">Notifikasi ringan berasaskan AlarmManager akan diaktifkan pada Fasa 5.</string>
+    <string name="settings_reminder_desc">Notifikasi ringan berasaskan AlarmManager tanpa servis latar belakang berat.</string>
     <string name="settings_updater_title">Semak Kemaskini Aplikasi</string>
     <string name="settings_updater_desc">Sistem In-App Updater automatik (GitHub MuzRC/QuranMY) akan diaktifkan pada Fasa 6.</string>
     <string name="settings_btn_check_update">Semak Kemaskini</string>
