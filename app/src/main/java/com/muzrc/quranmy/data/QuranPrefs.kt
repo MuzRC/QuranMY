@@ -2,6 +2,9 @@ package com.muzrc.quranmy.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.muzrc.quranmy.model.AyahBookmark
+import org.json.JSONArray
+import org.json.JSONObject
 
 class QuranPrefs(context: Context) {
 
@@ -31,8 +34,7 @@ class QuranPrefs(context: Context) {
     private fun profilePrefix(): String = if (isKidsMode) "kids_" else "adult_"
 
     fun getLastReadSurah(): Int {
-        val defaultSurah = if (isKidsMode) 1 else 1
-        return prefs.getInt(profilePrefix() + KEY_LAST_SURAH, defaultSurah).coerceIn(1, 114)
+        return prefs.getInt(profilePrefix() + KEY_LAST_SURAH, 1).coerceIn(1, 114)
     }
 
     fun getLastReadAyah(): Int {
@@ -75,6 +77,98 @@ class QuranPrefs(context: Context) {
         return added
     }
 
+    // --- Penanda Ayat (Bookmark Ayat mengikut Profil) ---
+
+    fun getAyahBookmarks(): List<AyahBookmark> {
+        val raw = prefs.getString(profilePrefix() + KEY_AYAH_BOOKMARKS, null) ?: return emptyList()
+        val result = mutableListOf<AyahBookmark>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val s = obj.optInt("s", 0)
+                val a = obj.optInt("a", 0)
+                if (s in 1..114 && a >= 1) {
+                    result.add(
+                        AyahBookmark(
+                            surahNumber = s,
+                            ayahNumber = a,
+                            surahName = obj.optString("n", SurahCatalog.getSurahByNumber(s).rumiName),
+                            snippet = obj.optString("t", ""),
+                            timestamp = obj.optLong("ts", 0L)
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            return emptyList()
+        }
+        return result.sortedByDescending { it.timestamp }
+    }
+
+    fun getBookmarkedAyahKeys(): Set<String> {
+        return getAyahBookmarks().map { "${it.surahNumber}:${it.ayahNumber}" }.toSet()
+    }
+
+    fun isAyahBookmarked(surahNumber: Int, ayahNumber: Int): Boolean {
+        return getAyahBookmarks().any { it.surahNumber == surahNumber && it.ayahNumber == ayahNumber }
+    }
+
+    fun toggleAyahBookmark(
+        surahNumber: Int,
+        ayahNumber: Int,
+        surahName: String,
+        snippet: String
+    ): Boolean {
+        val current = getAyahBookmarks().toMutableList()
+        val existingIdx = current.indexOfFirst {
+            it.surahNumber == surahNumber && it.ayahNumber == ayahNumber
+        }
+        val added = if (existingIdx >= 0) {
+            current.removeAt(existingIdx)
+            false
+        } else {
+            val cleanSnippet = snippet.trim().take(140)
+            current.add(
+                0,
+                AyahBookmark(
+                    surahNumber = surahNumber,
+                    ayahNumber = ayahNumber,
+                    surahName = surahName,
+                    snippet = cleanSnippet,
+                    timestamp = System.currentTimeMillis()
+                )
+            )
+            true
+        }
+        saveAyahBookmarks(current)
+        return added
+    }
+
+    fun removeAyahBookmark(surahNumber: Int, ayahNumber: Int) {
+        val current = getAyahBookmarks().filterNot {
+            it.surahNumber == surahNumber && it.ayahNumber == ayahNumber
+        }
+        saveAyahBookmarks(current)
+    }
+
+    private fun saveAyahBookmarks(list: List<AyahBookmark>) {
+        val arr = JSONArray()
+        for (bm in list) {
+            val obj = JSONObject().apply {
+                put("s", bm.surahNumber)
+                put("a", bm.ayahNumber)
+                put("n", bm.surahName)
+                put("t", bm.snippet)
+                put("ts", bm.timestamp)
+            }
+            arr.put(obj)
+        }
+        prefs.edit()
+            .putString(profilePrefix() + KEY_AYAH_BOOKMARKS, arr.toString())
+            .apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "quranmy_prefs"
         private const val KEY_DARK_THEME = "is_dark_theme"
@@ -86,5 +180,6 @@ class QuranPrefs(context: Context) {
         private const val KEY_LAST_AYAH = "last_ayah"
         private const val KEY_TOTAL_READ_AYAHS = "total_read_ayahs"
         private const val KEY_PINNED_SURAHS = "pinned_surahs"
+        private const val KEY_AYAH_BOOKMARKS = "ayah_bookmarks_json"
     }
 }

@@ -2,6 +2,8 @@ package com.muzrc.quranmy
 
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.TypedValue
@@ -23,24 +25,40 @@ import androidx.core.widget.ImageViewCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.muzrc.quranmy.data.QuranPrefs
+import com.muzrc.quranmy.data.QuranRepository
 import com.muzrc.quranmy.data.SurahCatalog
+import com.muzrc.quranmy.model.AyahBookmark
 import com.muzrc.quranmy.model.JuzukInfo
 import com.muzrc.quranmy.model.SurahInfo
+import com.muzrc.quranmy.ui.AyahBookmarkAdapter
+import com.muzrc.quranmy.ui.AyahSearchAdapter
 import com.muzrc.quranmy.ui.JuzukAdapter
 import com.muzrc.quranmy.ui.SurahAdapter
+import com.muzrc.quranmy.util.QuranFontHelper
 import java.util.Locale
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
     private enum class BottomSection { HOME, SURAH, AUDIO, COLLECTION, SETTINGS }
     private enum class FeedTab { SURAH, JUZUK, BOOKMARK, SEARCH }
+    private enum class BookmarkFilter { AYAH, SURAH }
+    private enum class SearchScope { AYAH, SURAH }
 
     private lateinit var prefs: QuranPrefs
     private lateinit var surahAdapter: SurahAdapter
     private lateinit var juzukAdapter: JuzukAdapter
+    private lateinit var ayahBookmarkAdapter: AyahBookmarkAdapter
+    private lateinit var ayahSearchAdapter: AyahSearchAdapter
+
+    private val searchExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var pendingSearchRunnable: Runnable? = null
 
     private var currentSection: BottomSection = BottomSection.HOME
     private var currentTab: FeedTab = FeedTab.SURAH
+    private var currentBookmarkFilter: BookmarkFilter = BookmarkFilter.AYAH
+    private var currentSearchScope: SearchScope = SearchScope.AYAH
     private var searchQuery: String = ""
     private var isUpdatingSwitches: Boolean = false
 
@@ -80,6 +98,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var indTabBookmark: View
     private lateinit var indTabSearch: View
     private lateinit var dividerTabBar: View
+
+    // Sub-Filters (Fasa 2)
+    private lateinit var layoutBookmarkFilter: LinearLayout
+    private lateinit var btnFilterBookmarkAyah: TextView
+    private lateinit var btnFilterBookmarkSurah: TextView
+    private lateinit var layoutSearchScope: LinearLayout
+    private lateinit var btnScopeSearchAyah: TextView
+    private lateinit var btnScopeSearchSurah: TextView
 
     // Search & List
     private lateinit var layoutSearchBar: LinearLayout
@@ -177,7 +203,24 @@ class MainActivity : AppCompatActivity() {
         setupEdgeToEdge()
         setupAdapters()
         setupListeners()
+        updateVersionLabel()
         refreshAllUi()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshHeroCard()
+        refreshSettingsUi()
+        refreshCollectionUi()
+        if (currentTab == FeedTab.BOOKMARK) {
+            refreshFeedListData()
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        pendingSearchRunnable?.let { mainHandler.removeCallbacks(it) }
+        searchExecutor.shutdownNow()
     }
 
     private fun bindViews() {
@@ -214,6 +257,13 @@ class MainActivity : AppCompatActivity() {
         indTabBookmark = findViewById(R.id.indTabBookmark)
         indTabSearch = findViewById(R.id.indTabSearch)
         dividerTabBar = findViewById(R.id.dividerTabBar)
+
+        layoutBookmarkFilter = findViewById(R.id.layoutBookmarkFilter)
+        btnFilterBookmarkAyah = findViewById(R.id.btnFilterBookmarkAyah)
+        btnFilterBookmarkSurah = findViewById(R.id.btnFilterBookmarkSurah)
+        layoutSearchScope = findViewById(R.id.layoutSearchScope)
+        btnScopeSearchAyah = findViewById(R.id.btnScopeSearchAyah)
+        btnScopeSearchSurah = findViewById(R.id.btnScopeSearchSurah)
 
         layoutSearchBar = findViewById(R.id.layoutSearchBar)
         ivSearchInputIcon = findViewById(R.id.ivSearchInputIcon)
@@ -307,20 +357,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupAdapters() {
+        val arabicTf = QuranFontHelper.getArabicTypeface(this)
+        tvArabicPreview.typeface = arabicTf
+
         rvMainList.layoutManager = LinearLayoutManager(this)
         surahAdapter = SurahAdapter(
-            onSurahClick = { surah -> onOpenSurah(surah) },
+            onSurahClick = { surah -> onOpenSurah(surah, 1) },
             onPlayClick = { surah -> onPlaySurah(surah) },
             onPinClick = { surah -> onTogglePinSurah(surah) }
         )
         juzukAdapter = JuzukAdapter(
             onJuzukClick = { juzuk -> onOpenJuzuk(juzuk) }
         )
+        ayahBookmarkAdapter = AyahBookmarkAdapter(
+            onItemClick = { bm -> onOpenReader(bm.surahNumber, bm.ayahNumber) },
+            onDeleteClick = { bm -> onDeleteAyahBookmark(bm) }
+        )
+        ayahSearchAdapter = AyahSearchAdapter(
+            arabicTypeface = arabicTf,
+            onResultClick = { res -> onOpenReader(res.surahNumber, res.ayahNumber) }
+        )
         rvMainList.adapter = surahAdapter
     }
 
     private fun setupListeners() {
-        // Suis pantas Dewasa / Kanak-Kanak di Header
         btnModePill.setOnClickListener {
             prefs.isKidsMode = !prefs.isKidsMode
             val modeName = getString(if (prefs.isKidsMode) R.string.mode_kids else R.string.mode_adult)
@@ -331,6 +391,7 @@ class MainActivity : AppCompatActivity() {
         btnHeaderSearch.setOnClickListener {
             currentSection = BottomSection.HOME
             currentTab = FeedTab.SEARCH
+            currentSearchScope = SearchScope.AYAH
             refreshAllUi()
             etSearch.requestFocus()
         }
@@ -342,8 +403,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnContinueReading.setOnClickListener {
-            val surah = SurahCatalog.getSurahByNumber(prefs.getLastReadSurah())
-            onOpenSurah(surah)
+            onOpenReader(prefs.getLastReadSurah(), prefs.getLastReadAyah())
         }
 
         // Tab Tengah
@@ -361,18 +421,43 @@ class MainActivity : AppCompatActivity() {
         }
         tabSearch.setOnClickListener {
             currentTab = FeedTab.SEARCH
+            currentSearchScope = SearchScope.AYAH
             refreshFeedTabAndList()
             etSearch.requestFocus()
         }
 
-        // Carian
+        // Sub-Penapis Penanda
+        btnFilterBookmarkAyah.setOnClickListener {
+            currentBookmarkFilter = BookmarkFilter.AYAH
+            refreshSubFilterPills()
+            refreshFeedListData()
+        }
+        btnFilterBookmarkSurah.setOnClickListener {
+            currentBookmarkFilter = BookmarkFilter.SURAH
+            refreshSubFilterPills()
+            refreshFeedListData()
+        }
+
+        // Sub-Penapis Carian
+        btnScopeSearchAyah.setOnClickListener {
+            currentSearchScope = SearchScope.AYAH
+            refreshSubFilterPills()
+            refreshFeedListData()
+        }
+        btnScopeSearchSurah.setOnClickListener {
+            currentSearchScope = SearchScope.SURAH
+            refreshSubFilterPills()
+            refreshFeedListData()
+        }
+
+        // Carian dengan debounce ringan
         etSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 searchQuery = s?.toString()?.trim().orEmpty()
                 btnClearSearch.visibility = if (searchQuery.isNotEmpty()) View.VISIBLE else View.GONE
                 if (currentTab == FeedTab.SEARCH || currentSection == BottomSection.SURAH) {
-                    refreshFeedListData()
+                    scheduleSearchRefresh()
                 }
             }
             override fun afterTextChanged(s: Editable?) = Unit
@@ -450,6 +535,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun updateVersionLabel() {
+        val verName = try {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.2"
+        } catch (_: Exception) {
+            "1.0.2"
+        }
+        tvVersionInfo.text = "QuranMY v$verName • Fasa 2"
+    }
+
+    private fun scheduleSearchRefresh() {
+        pendingSearchRunnable?.let { mainHandler.removeCallbacks(it) }
+        val r = Runnable { refreshFeedListData() }
+        pendingSearchRunnable = r
+        mainHandler.postDelayed(r, 220L)
+    }
+
     private fun selectQari(qariId: String) {
         prefs.selectedQariId = qariId
         val qari = SurahCatalog.getQariById(qariId)
@@ -457,25 +559,16 @@ class MainActivity : AppCompatActivity() {
         refreshAudioHubUi()
     }
 
-    private fun onOpenSurah(surah: SurahInfo) {
-        prefs.setLastRead(surah.number, 1)
-        refreshHeroCard()
-        Toast.makeText(
-            this,
-            getString(R.string.msg_reader_phase2, "Surah ${surah.rumiName}"),
-            Toast.LENGTH_SHORT
-        ).show()
+    private fun onOpenSurah(surah: SurahInfo, ayahNumber: Int) {
+        onOpenReader(surah.number, ayahNumber)
     }
 
     private fun onOpenJuzuk(juzuk: JuzukInfo) {
-        val surah = SurahCatalog.getSurahByNumber(juzuk.startSurah)
-        prefs.setLastRead(surah.number, juzuk.startAyah)
-        refreshHeroCard()
-        Toast.makeText(
-            this,
-            getString(R.string.msg_reader_phase2, "Juzuk ${juzuk.number} (${juzuk.startLabel})"),
-            Toast.LENGTH_SHORT
-        ).show()
+        onOpenReader(juzuk.startSurah, juzuk.startAyah)
+    }
+
+    private fun onOpenReader(surahNumber: Int, targetAyah: Int) {
+        startActivity(ReaderActivity.createIntent(this, surahNumber, targetAyah))
     }
 
     private fun onPlaySurah(surah: SurahInfo) {
@@ -491,6 +584,17 @@ class MainActivity : AppCompatActivity() {
         val added = prefs.togglePinnedSurah(surah.number)
         val msgRes = if (added) R.string.msg_pinned_added else R.string.msg_pinned_removed
         Toast.makeText(this, getString(msgRes, "Surah ${surah.rumiName}"), Toast.LENGTH_SHORT).show()
+        refreshFeedListData()
+        refreshCollectionUi()
+    }
+
+    private fun onDeleteAyahBookmark(bm: AyahBookmark) {
+        prefs.removeAyahBookmark(bm.surahNumber, bm.ayahNumber)
+        Toast.makeText(
+            this,
+            getString(R.string.reader_bookmark_removed, bm.surahName, bm.ayahNumber),
+            Toast.LENGTH_SHORT
+        ).show()
         refreshFeedListData()
         refreshCollectionUi()
     }
@@ -580,10 +684,44 @@ class MainActivity : AppCompatActivity() {
             ind.visibility = if (active) View.VISIBLE else View.INVISIBLE
         }
 
+        layoutBookmarkFilter.visibility = if (currentTab == FeedTab.BOOKMARK) View.VISIBLE else View.GONE
+        layoutSearchScope.visibility = if (currentTab == FeedTab.SEARCH) View.VISIBLE else View.GONE
+
         val showSearch = currentTab == FeedTab.SEARCH || currentSection == BottomSection.SURAH
         layoutSearchBar.visibility = if (showSearch) View.VISIBLE else View.GONE
 
+        refreshSubFilterPills()
         refreshFeedListData()
+    }
+
+    private fun refreshSubFilterPills() {
+        val isDark = prefs.isDarkTheme
+        val activeBg = if (isDark) R.drawable.bg_button_outline_teal_dark else R.drawable.bg_button_outline_teal_light
+        val inactiveBg = if (isDark) R.drawable.bg_pill_dark else R.drawable.bg_pill_light
+        val activeColor = ContextCompat.getColor(
+            this, if (isDark) R.color.dark_accent_teal else R.color.light_accent_teal
+        )
+        val inactiveColor = ContextCompat.getColor(
+            this, if (isDark) R.color.dark_text_secondary else R.color.light_text_secondary
+        )
+
+        val isBmAyah = currentBookmarkFilter == BookmarkFilter.AYAH
+        btnFilterBookmarkAyah.setBackgroundResource(if (isBmAyah) activeBg else inactiveBg)
+        btnFilterBookmarkAyah.setTextColor(if (isBmAyah) activeColor else inactiveColor)
+        btnFilterBookmarkSurah.setBackgroundResource(if (!isBmAyah) activeBg else inactiveBg)
+        btnFilterBookmarkSurah.setTextColor(if (!isBmAyah) activeColor else inactiveColor)
+
+        val isScopeAyah = currentSearchScope == SearchScope.AYAH
+        btnScopeSearchAyah.setBackgroundResource(if (isScopeAyah) activeBg else inactiveBg)
+        btnScopeSearchAyah.setTextColor(if (isScopeAyah) activeColor else inactiveColor)
+        btnScopeSearchSurah.setBackgroundResource(if (!isScopeAyah) activeBg else inactiveBg)
+        btnScopeSearchSurah.setTextColor(if (!isScopeAyah) activeColor else inactiveColor)
+
+        if (currentTab == FeedTab.SEARCH && isScopeAyah) {
+            etSearch.setHint(R.string.search_ayah_hint)
+        } else {
+            etSearch.setHint(R.string.search_hint)
+        }
     }
 
     private fun refreshFeedListData() {
@@ -597,55 +735,110 @@ class MainActivity : AppCompatActivity() {
                     rvMainList.adapter = juzukAdapter
                 }
                 juzukAdapter.submitData(SurahCatalog.juzuks, isDark)
-                showListOrEmpty(isEmpty = false, isBookmarkEmpty = false)
+                showListVisible()
             }
             FeedTab.BOOKMARK -> {
-                if (rvMainList.adapter !== surahAdapter) {
-                    rvMainList.adapter = surahAdapter
-                }
-                val pinnedList = baseSurahs.filter { pinned.contains(it.number) }
-                surahAdapter.submitData(pinnedList, pinned, isDark) { num ->
-                    prefs.getSurahProgressPercent(num)
-                }
-                showListOrEmpty(isEmpty = pinnedList.isEmpty(), isBookmarkEmpty = true)
-            }
-            FeedTab.SURAH, FeedTab.SEARCH -> {
-                if (rvMainList.adapter !== surahAdapter) {
-                    rvMainList.adapter = surahAdapter
-                }
-                val filtered = if (searchQuery.isBlank()) {
-                    baseSurahs
+                if (currentBookmarkFilter == BookmarkFilter.AYAH) {
+                    if (rvMainList.adapter !== ayahBookmarkAdapter) {
+                        rvMainList.adapter = ayahBookmarkAdapter
+                    }
+                    val bookmarks = prefs.getAyahBookmarks()
+                    ayahBookmarkAdapter.submitData(bookmarks, isDark)
+                    if (bookmarks.isEmpty()) {
+                        showEmpty(R.string.empty_ayah_bookmark_title, R.string.empty_ayah_bookmark_desc)
+                    } else {
+                        showListVisible()
+                    }
                 } else {
-                    val q = searchQuery.lowercase(Locale.ROOT)
-                    baseSurahs.filter { s ->
-                        s.number.toString() == q ||
-                            s.rumiName.lowercase(Locale.ROOT).contains(q) ||
-                            s.malayMeaning.lowercase(Locale.ROOT).contains(q) ||
-                            s.arabicName.contains(searchQuery)
+                    if (rvMainList.adapter !== surahAdapter) {
+                        rvMainList.adapter = surahAdapter
+                    }
+                    val pinnedList = baseSurahs.filter { pinned.contains(it.number) }
+                    surahAdapter.submitData(pinnedList, pinned, isDark) { num ->
+                        prefs.getSurahProgressPercent(num)
+                    }
+                    if (pinnedList.isEmpty()) {
+                        showEmpty(R.string.empty_bookmark_title, R.string.empty_bookmark_desc)
+                    } else {
+                        showListVisible()
                     }
                 }
-                surahAdapter.submitData(filtered, pinned, isDark) { num ->
-                    prefs.getSurahProgressPercent(num)
+            }
+            FeedTab.SEARCH -> {
+                if (currentSearchScope == SearchScope.AYAH) {
+                    val querySnapshot = searchQuery
+                    if (rvMainList.adapter !== ayahSearchAdapter) {
+                        rvMainList.adapter = ayahSearchAdapter
+                    }
+                    if (querySnapshot.length < 2) {
+                        ayahSearchAdapter.submitData(emptyList(), isDark)
+                        showEmpty(R.string.search_prompt_title, R.string.search_prompt_desc)
+                        return
+                    }
+                    searchExecutor.execute {
+                        val results = QuranRepository.searchAyahs(this, querySnapshot, limit = 60)
+                        runOnUiThread {
+                            if (isFinishing || isDestroyed || searchQuery != querySnapshot || currentTab != FeedTab.SEARCH) {
+                                return@runOnUiThread
+                            }
+                            ayahSearchAdapter.submitData(results, prefs.isDarkTheme)
+                            if (results.isEmpty()) {
+                                showEmpty(R.string.empty_search_title, R.string.empty_search_desc)
+                            } else {
+                                showListVisible()
+                            }
+                        }
+                    }
+                } else {
+                    renderFilteredSurahList(baseSurahs, pinned, isDark)
                 }
-                showListOrEmpty(isEmpty = filtered.isEmpty(), isBookmarkEmpty = false)
+            }
+            FeedTab.SURAH -> {
+                renderFilteredSurahList(baseSurahs, pinned, isDark)
             }
         }
     }
 
-    private fun showListOrEmpty(isEmpty: Boolean, isBookmarkEmpty: Boolean) {
-        if (isEmpty) {
-            rvMainList.visibility = View.GONE
-            layoutEmptyState.visibility = View.VISIBLE
-            tvEmptyTitle.setText(
-                if (isBookmarkEmpty) R.string.empty_bookmark_title else R.string.empty_search_title
-            )
-            tvEmptyDesc.setText(
-                if (isBookmarkEmpty) R.string.empty_bookmark_desc else R.string.empty_search_desc
-            )
-        } else {
-            rvMainList.visibility = View.VISIBLE
-            layoutEmptyState.visibility = View.GONE
+    private fun renderFilteredSurahList(
+        baseSurahs: List<SurahInfo>,
+        pinned: Set<Int>,
+        isDark: Boolean
+    ) {
+        if (rvMainList.adapter !== surahAdapter) {
+            rvMainList.adapter = surahAdapter
         }
+        val useFilter = currentTab == FeedTab.SEARCH || currentSection == BottomSection.SURAH
+        val filtered = if (!useFilter || searchQuery.isBlank()) {
+            baseSurahs
+        } else {
+            val q = searchQuery.lowercase(Locale.ROOT)
+            baseSurahs.filter { s ->
+                s.number.toString() == q ||
+                    s.rumiName.lowercase(Locale.ROOT).contains(q) ||
+                    s.malayMeaning.lowercase(Locale.ROOT).contains(q) ||
+                    s.arabicName.contains(searchQuery)
+            }
+        }
+        surahAdapter.submitData(filtered, pinned, isDark) { num ->
+            prefs.getSurahProgressPercent(num)
+        }
+        if (filtered.isEmpty()) {
+            showEmpty(R.string.empty_search_title, R.string.empty_search_desc)
+        } else {
+            showListVisible()
+        }
+    }
+
+    private fun showListVisible() {
+        rvMainList.visibility = View.VISIBLE
+        layoutEmptyState.visibility = View.GONE
+    }
+
+    private fun showEmpty(titleRes: Int, descRes: Int) {
+        rvMainList.visibility = View.GONE
+        layoutEmptyState.visibility = View.VISIBLE
+        tvEmptyTitle.setText(titleRes)
+        tvEmptyDesc.setText(descRes)
     }
 
     private fun refreshAudioHubUi() {
@@ -660,7 +853,8 @@ class MainActivity : AppCompatActivity() {
         tvCollectionProfile.text = getString(R.string.collection_profile_format, modeName)
         tvCollectionPinnedStat.text = getString(
             R.string.collection_pinned_count,
-            prefs.getPinnedSurahs().size
+            prefs.getPinnedSurahs().size,
+            prefs.getAyahBookmarks().size
         )
         tvCollectionReadStat.text = getString(
             R.string.collection_read_count,
@@ -749,13 +943,11 @@ class MainActivity : AppCompatActivity() {
         val pillRes = if (isDark) R.drawable.bg_pill_dark else R.drawable.bg_pill_light
         val inputRes = if (isDark) R.drawable.bg_input_dark else R.drawable.bg_input_light
 
-        // Header
         tvAppTitle.setTextColor(primaryText)
         tvAppSubtitle.setTextColor(secondaryText)
         ImageViewCompat.setImageTintList(btnHeaderSearch, ColorStateList.valueOf(secondaryText))
         ImageViewCompat.setImageTintList(btnHeaderBookmark, ColorStateList.valueOf(secondaryText))
 
-        // Hero Card
         cardLastRead.setBackgroundResource(heroBgRes)
         tvLastReadLabel.setTextColor(secondaryText)
         tvLastReadTitle.setTextColor(primaryText)
@@ -763,7 +955,6 @@ class MainActivity : AppCompatActivity() {
         btnContinueReading.setTextColor(accentTeal)
         tvOverallProgress.setTextColor(secondaryText)
 
-        // Search Bar & Empty State
         layoutSearchBar.setBackgroundResource(inputRes)
         ImageViewCompat.setImageTintList(ivSearchInputIcon, ColorStateList.valueOf(mutedText))
         ImageViewCompat.setImageTintList(btnClearSearch, ColorStateList.valueOf(mutedText))
@@ -772,14 +963,12 @@ class MainActivity : AppCompatActivity() {
         tvEmptyTitle.setTextColor(primaryText)
         tvEmptyDesc.setTextColor(secondaryText)
 
-        // Audio Hub
         tvAudioHubTitle.setTextColor(primaryText)
         tvAudioHubDesc.setTextColor(secondaryText)
         listOf(cardQariAlafasy, cardQariHusary, cardQariAbdulBasit).forEach { it.setBackgroundResource(cardBgRes) }
         listOf(tvQariAlafasyName, tvQariHusaryName, tvQariAbdulBasitName).forEach { it.setTextColor(primaryText) }
         listOf(tvQariAlafasyDesc, tvQariHusaryDesc, tvQariAbdulBasitDesc).forEach { it.setTextColor(secondaryText) }
 
-        // Collection
         tvCollectionTitle.setTextColor(primaryText)
         cardCollectionSummary.setBackgroundResource(heroBgRes)
         tvCollectionProfile.setTextColor(accentTeal)
@@ -788,7 +977,6 @@ class MainActivity : AppCompatActivity() {
         btnOpenPinnedList.setBackgroundResource(btnOutlineRes)
         btnOpenPinnedList.setTextColor(accentTeal)
 
-        // Settings
         tvSettingsTitle.setTextColor(primaryText)
         listOf(tvSettingsSectionDisplay, tvSettingsSectionSystem, tvSettingsSectionAbout).forEach {
             it.setTextColor(accentGold)

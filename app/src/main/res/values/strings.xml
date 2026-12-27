@@ -28,14 +28,42 @@
 
     <!-- Carian & Senarai -->
     <string name="search_hint">Cari nama surah, nombor atau makna...</string>
+    <string name="search_ayah_hint">Cari ayat (cth: sabar, rahmat, 2:255)...</string>
+    <string name="filter_bookmark_ayah">Penanda Ayat</string>
+    <string name="filter_bookmark_surah">Surah Disemat</string>
+    <string name="filter_search_ayah">Cari Ayat</string>
+    <string name="filter_search_surah">Cari Surah</string>
     <string name="empty_bookmark_title">Tiada Surah Disemat</string>
     <string name="empty_bookmark_desc">Tekan ikon pin pada mana-mana kad surah untuk simpan ke senarai Penanda pantas anda.</string>
+    <string name="empty_ayah_bookmark_title">Tiada Penanda Ayat</string>
+    <string name="empty_ayah_bookmark_desc">Buka mana-mana surah dan tekan ikon penanda pada ayat pilihan untuk simpan di sini.</string>
     <string name="empty_search_title">Tiada Padanan Ditemui</string>
-    <string name="empty_search_desc">Cuba kata kunci lain seperti Al-Kahf, Yasin, 36 atau Pembukaan.</string>
+    <string name="empty_search_desc">Cuba kata kunci lain seperti Al-Kahf, Yasin, sabar atau 2:255.</string>
+    <string name="search_prompt_title">Carian Ayat Al-Quran</string>
+    <string name="search_prompt_desc">Taip sekurang-kurangnya 2 aksara atau rujukan surah:ayat seperti 18:10 atau 2:255.</string>
     <string name="surah_meta_format">%1$d Ayat • %2$s</string>
     <string name="juzuk_title_format">Juzuk %1$d • %2$s</string>
     <string name="juzuk_start_format">Bermula di %1$s</string>
     <string name="badge_reference_footer">Teks Rujukan Rasm Uthmani • Terjemahan Basmeih</string>
+
+    <!-- Skrin Bacaan (Fasa 2) -->
+    <string name="reader_bismillah">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</string>
+    <string name="reader_rumi_on">Rumi: ON</string>
+    <string name="reader_rumi_off">Rumi: OFF</string>
+    <string name="reader_rumi_notice">Nota: Sebutan Rumi hanya sebagai alat bantu awal — utamakan bacaan teks Arab dan audio Qari.</string>
+    <string name="reader_loading">Memuatkan ayat surah...</string>
+    <string name="reader_error_title">Gagal Memuatkan Surah</string>
+    <string name="reader_error_desc">Fail data luar talian belum ditemui dan sambungan internet tidak tersedia. Sila jalankan skrip aset luar talian atau hidupkan internet untuk cubaan kali pertama.</string>
+    <string name="reader_btn_retry">Cuba Lagi</string>
+    <string name="reader_prev_surah">Sebelum</string>
+    <string name="reader_next_surah">Seterusnya</string>
+    <string name="reader_juzuk_badge">Juzuk %1$d</string>
+    <string name="reader_last_read_saved">Disimpan sebagai Terakhir Dibaca (%1$s : %2$d).</string>
+    <string name="reader_bookmark_added">Penanda ayat %1$s : %2$d disimpan.</string>
+    <string name="reader_bookmark_removed">Penanda ayat %1$s : %2$d dibuang.</string>
+    <string name="reader_copied">Ayat %1$s : %2$d disalin ke papan keratan.</string>
+    <string name="reader_offline_badge">Data Luar Talian (Offline)</string>
+    <string name="reader_cached_badge">Cache Tempatan</string>
 
     <!-- Audio Hub -->
     <string name="audio_hub_title">Audio Bacaan Qari</string>
@@ -45,7 +73,7 @@
     <!-- Koleksi -->
     <string name="collection_title">Koleksi &amp; Kemajuan Bacaan</string>
     <string name="collection_profile_format">Profil Aktif: Mod %1$s</string>
-    <string name="collection_pinned_count">%1$d Surah Disemat</string>
+    <string name="collection_pinned_count">%1$d Surah Disemat • %2$d Penanda Ayat</string>
     <string name="collection_read_count">%1$d / 6,236 Ayat Selesai</string>
     <string name="collection_btn_open_pinned">Buka Senarai Penanda</string>
 
@@ -70,8 +98,7 @@
     <string name="settings_section_about">Sumber Data &amp; Penafian</string>
     <string name="settings_disclaimer">QuranMY menggunakan rujukan teks Al-Quran Rasm Uthmani dan terjemahan Bahasa Melayu (Abdullah Muhammad Basmeih) daripada sumber data terbuka bagi tujuan bacaan dan pembelajaran peribadi. Aplikasi ini dibina secara persendirian oleh Musa Bin Sarudin (MuzRC) dan tidak membawa cop pengesahan rasmi KDN atau JAKIM.</string>
 
-    <!-- Mesej Fasa 1 -->
-    <string name="msg_reader_phase2">Skrin bacaan penuh %1$s (teks offline + Rumi + terjemahan) akan dibuka pada Fasa 2.</string>
+    <!-- Mesej -->
     <string name="msg_audio_phase4">Pemain audio Qari (%1$s) untuk %2$s akan diaktifkan pada Fasa 4.</string>
     <string name="msg_updater_phase6">Sistem In-App Updater (muat turun skrin padam + auto-pasang) akan diaktifkan pada Fasa 6.</string>
     <string name="msg_pinned_added">%1$s disimpan ke Penanda.</string>

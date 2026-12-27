@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardAyahRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_card_dark"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <!-- Bar Atas: Nombor Ayat, Juzuk & Aksi Pantas -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvAyahBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:background="@drawable/bg_pill_dark"
+            android:gravity="center"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="1:1"
+            android:textColor="@color/dark_accent_gold"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvAyahJuzuk"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="Juzuk 1"
+            android:textColor="@color/dark_text_muted"
+            android:textSize="11sp" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <ImageView
+            android:id="@+id/btnAyahLastRead"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="Set Terakhir Dibaca"
+            android:focusable="true"
+            android:padding="7dp"
+            android:src="@drawable/ic_flag" />
+
+        <ImageView
+            android:id="@+id/btnAyahBookmark"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="Penanda Ayat"
+            android:focusable="true"
+            android:padding="6dp"
+            android:src="@drawable/ic_bookmark" />
+
+        <ImageView
+            android:id="@+id/btnAyahCopy"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="Salin Ayat"
+            android:focusable="true"
+            android:padding="7dp"
+            android:src="@drawable/ic_copy" />
+    </LinearLayout>
+
+    <!-- Teks Arab Rasm Uthmani -->
+    <TextView
+        android:id="@+id/tvAyahArabic"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="end"
+        android:lineSpacingMultiplier="1.6"
+        android:textColor="@color/dark_text_primary"
+        android:textDirection="rtl"
+        android:textIsSelectable="true"
+        android:textSize="26sp" />
+
+    <!-- Sebutan Rumi (Toggle On/Off) -->
+    <TextView
+        android:id="@+id/tvAyahRumi"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:lineSpacingExtra="3dp"
+        android:textColor="@color/dark_accent_teal"
+        android:textSize="13sp"
+        android:textStyle="italic"
+        android:visibility="gone" />
+
+    <!-- Terjemahan Bahasa Melayu (Basmeih) -->
+    <TextView
+        android:id="@+id/tvAyahTranslation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:lineSpacingExtra="3dp"
+        android:textColor="@color/dark_text_secondary"
+        android:textSize="14sp" />
+
+</LinearLayout>
